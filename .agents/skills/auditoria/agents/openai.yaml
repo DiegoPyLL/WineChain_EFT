@@ -1,0 +1,4 @@
+interface:
+  display_name: "Auditoría integral"
+  short_description: "Revisión de seguridad, corrección y mantenibilidad"
+  default_prompt: "Usa $auditoria para revisar este repositorio y entregar hallazgos verificables con cobertura y limitaciones."

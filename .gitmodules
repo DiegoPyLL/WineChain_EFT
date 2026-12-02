@@ -1,0 +1,10 @@
+[submodule "impeccable"]
+	path = .claude/skills/impeccable
+	url = https://github.com/pbakaus/impeccable
+	branch = main
+	shallow = true
+[submodule "emil"]
+	path = .claude/skills/emil
+	url = https://github.com/emilkowalski/skills
+	branch = main
+	shallow = true
