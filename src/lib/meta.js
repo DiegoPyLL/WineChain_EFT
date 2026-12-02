@@ -14,29 +14,29 @@
  */
 
 export const SITIO = {
-  nombre: 'Nombre del proyecto',
-  origen: 'https://www.ejemplo.com',
+  nombre: 'WineChain',
+  origen: 'https://winechain-eft.pages.dev',
   idioma: 'es-CL',
   imagen: {
     ruta: '/og.png',
     ancho: 1200,
     alto: 630,
     tipo: 'image/png',
-    alt: 'Nombre del proyecto',
+    alt: 'WineChain: la cadena de frío y el origen de cada botella exportada, registrados en blockchain',
   },
 }
 
 export const PAGINAS = {
   '/': {
     archivo: 'index.html',
-    actualizada: '05-11-2026',
-    titulo: 'Título de la página — Nombre del proyecto',
+    actualizada: '02-12-2026',
+    titulo: 'WineChain: trazabilidad de vino exportado en blockchain',
     descripcion:
-      'Descripción de la página de inicio para buscadores y redes sociales: explica en una frase qué ofrece el proyecto y a quién va dirigido.',
+      'La cadena de frío y el origen de cada botella exportada, en un registro que comparten la viña, el transporte, la aduana y el distribuidor.',
   },
   '/404': {
     archivo: '404.html',
-    titulo: 'Página no encontrada — Nombre del proyecto',
+    titulo: 'Página no encontrada — WineChain',
     descripcion: 'La página que buscas no existe.',
     indexar: false,
   },
