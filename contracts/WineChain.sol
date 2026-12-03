@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 
@@ -14,7 +13,7 @@ import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProo
 ///         (12–16 °C) y se le devuelve si un oráculo registra una falla térmica.
 ///         Cada botella se verifica con una prueba de Merkle y se vende una sola vez.
 /// @dev Evaluación Final Transversal · BCY0010 Fundamentos de Blockchain · Duoc UC
-contract WineChain is ERC721, Ownable, ReentrancyGuard {
+contract WineChain is ERC721, ReentrancyGuard {
     // ───────────────────────────── Tipos ─────────────────────────────
 
     enum Rol { Ninguno, Vina, Transportista, Aduana, Distribuidor, Oraculo }
@@ -23,7 +22,7 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
         PendienteFirmas, // creado por la viña; faltan firmas
         EnRuta,          // los cuatro firmaron; el lote viaja
         Entregado,       // llegó al distribuidor en rango; se pagó a la viña
-        Comprometido,    // falla térmica o entrega vencida; se reembolsó al distribuidor
+        Comprometido,    // falla térmica o entrega vencida; se pagó según quién falló
         Cancelado        // nadie completó las firmas a tiempo
     }
 
@@ -75,6 +74,7 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     ///      bloquee el flujo del lote.
     uint256 private constant GAS_PAGO = 50_000;
 
+    address public immutable consorcio;        // registra y da de baja a los participantes
     uint256 public immutable duracionFirmas;   // segundos para completar las firmas
     uint256 public immutable duracionEntrega;  // segundos para entregar el lote
     uint256 public immutable bloqueDespliegue; // desde aquí se buscan los eventos
@@ -101,21 +101,57 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     event FallaTermica(uint256 indexed loteId, int16 decimas, address indexed responsable);
     event EntregaVencida(uint256 indexed loteId, address indexed responsable);
     event LoteEntregado(uint256 indexed loteId, address indexed distribuidor);
-    event LoteCancelado(uint256 indexed loteId, string motivo);
+    event LoteCancelado(uint256 indexed loteId);
     event BotellaVendida(uint256 indexed loteId, bytes32 indexed hoja, string serial);
     event PagoPendiente(address indexed destinatario, uint256 monto);
     event Retiro(address indexed destinatario, uint256 monto);
+
+    // ───────────────────────────── Errores ─────────────────────────────
+
+    /// @notice Los plazos del constructor van de 1 minuto a 365 días.
+    error PlazoInvalido();
+    /// @notice Solo el consorcio registra participantes.
+    error SoloConsorcio();
+    error DireccionVacia();
+    /// @notice `cuenta` no tiene el rol que exige la acción, o se lo revocaron.
+    error RolIncorrecto(address cuenta, Rol esperado);
+    /// @notice El código admite A–Z, 0–9 y guion, con largo de 3 a 20.
+    error CodigoInvalido();
+    error CodigoUsado();
+    /// @notice La cepa debe tener de 1 a 40 bytes.
+    error CepaInvalida();
+    /// @notice Un lote tiene de 1 a 50.000 botellas.
+    error BotellasInvalidas();
+    /// @notice La fecha de embotellado no puede ser cero ni futura.
+    error FechaInvalida();
+    error HashVacio();
+    error PrecioInvalido();
+    error LoteInexistente();
+    /// @notice La acción no corresponde al estado en que está el lote.
+    error EstadoIncorrecto(Estado actual);
+    error PlazoVencido();
+    error PlazoVigente();
+    /// @notice Quien llama no ocupa el puesto de la cadena que exige la acción.
+    error NoTeCorresponde();
+    error YaFirmaste();
+    /// @notice El distribuidor deposita el precio exacto; los demás firman sin enviar Ether.
+    error MontoIncorrecto(uint256 esperado);
+    error TraspasoYaOfrecido();
+    error TraspasoNoOfrecido();
+    error BotellaAjena();
+    error BotellaYaVendida();
+    error SinSaldo();
+    error TransferenciaFallida();
+    /// @notice El NFT del lote solo cambia de manos por custodia.
+    error NoTransferible();
 
     // ─────────────────────────── Constructor ───────────────────────────
 
     /// @param _duracionFirmas Segundos para que los cuatro firmen (de 60 a 365 días).
     /// @param _duracionEntrega Segundos para entregar el lote desde que empieza el acuerdo (de 60 a 365 días).
-    constructor(uint256 _duracionFirmas, uint256 _duracionEntrega)
-        ERC721("WineChain Lote", "WCL")
-        Ownable(msg.sender)
-    {
-        require(_duracionFirmas >= 1 minutes && _duracionEntrega >= 1 minutes, "Plazo minimo: 1 minuto");
-        require(_duracionFirmas <= PLAZO_MAXIMO && _duracionEntrega <= PLAZO_MAXIMO, "Plazo maximo: 365 dias");
+    constructor(uint256 _duracionFirmas, uint256 _duracionEntrega) ERC721("WineChain Lote", "WCL") {
+        require(_plazoValido(_duracionFirmas) && _plazoValido(_duracionEntrega), PlazoInvalido());
+        consorcio = msg.sender;
         duracionFirmas = _duracionFirmas;
         duracionEntrega = _duracionEntrega;
         bloqueDespliegue = block.number;
@@ -125,8 +161,9 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
 
     /// @notice El consorcio registra a un participante con su rol. `Rol.Ninguno` lo da
     ///         de baja: desde ese momento no puede actuar en ningún lote, ni en los que ya firmó.
-    function registrarParticipante(address _cuenta, Rol _rol) external onlyOwner nonReentrant {
-        require(_cuenta != address(0), "Direccion vacia");
+    function registrarParticipante(address _cuenta, Rol _rol) external {
+        require(msg.sender == consorcio, SoloConsorcio());
+        require(_cuenta != address(0), DireccionVacia());
         rolDe[_cuenta] = _rol;
         emit ParticipanteRegistrado(_cuenta, _rol);
     }
@@ -148,12 +185,12 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
         address _aduana,
         address _distribuidor,
         uint256 _precio
-    ) external nonReentrant returns (uint256 id) {
-        require(rolDe[msg.sender] == Rol.Vina, "Solo una vina crea lotes");
+    ) external returns (uint256 id) {
+        _exigirRol(msg.sender, Rol.Vina);
         _validarDatos(_codigo, _cepa, _botellas, _embotellado, _hashCertificado, _raizBotellas, _precio);
-        require(rolDe[_transportista] == Rol.Transportista, "Transportista no registrado");
-        require(rolDe[_aduana] == Rol.Aduana, "Aduana no registrada");
-        require(rolDe[_distribuidor] == Rol.Distribuidor, "Distribuidor no registrado");
+        _exigirRol(_transportista, Rol.Transportista);
+        _exigirRol(_aduana, Rol.Aduana);
+        _exigirRol(_distribuidor, Rol.Distribuidor);
 
         _codigoUsado[keccak256(bytes(_codigo))] = true;
         id = ++totalLotes;
@@ -176,19 +213,18 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
 
     /// @notice Cada participante firma el acuerdo con su wallet. El distribuidor
     ///         firma depositando exactamente el precio. Con las cuatro firmas, el lote sale.
-    function firmar(uint256 _id) external payable nonReentrant {
+    function firmar(uint256 _id) external payable {
         Lote storage l = _lote(_id);
-        require(l.estado == Estado.PendienteFirmas, "El lote no espera firmas");
-        require(block.timestamp <= l.plazo, "Plazo de firmas vencido");
-        uint8 i = _indiceEnCadena(l, msg.sender);
-        _exigirRol(i);
+        _exigirFase(l, Estado.PendienteFirmas);
+        uint8 i = _indiceEnCadena(l);
+        _exigirRol(msg.sender, Rol(i + 1));
         uint8 bit = uint8(1 << i);
-        require(l.firmas & bit == 0, "Ya firmaste");
+        require(l.firmas & bit == 0, YaFirmaste());
+        uint256 esperado = 0;
         if (i == DISTRIBUIDOR) {
-            require(msg.value == l.precio, "Debes depositar el precio exacto");
-        } else {
-            require(msg.value == 0, "Solo el distribuidor deposita");
+            esperado = l.precio;
         }
+        require(msg.value == esperado, MontoIncorrecto(esperado));
 
         l.firmas |= bit;
         emit Firmado(_id, msg.sender, Rol(i + 1));
@@ -202,12 +238,11 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
 
     /// @notice Quien tiene la custodia la ofrece al siguiente de la cadena. Cada cambio
     ///         de manos lleva dos firmas: la de quien entrega y la de quien recibe.
-    function entregarCustodia(uint256 _id) external nonReentrant {
+    function entregarCustodia(uint256 _id) external {
         Lote storage l = _lote(_id);
-        _exigirEnRuta(l);
-        require(msg.sender == l.cadena[l.tramo], "No tienes la custodia");
-        _exigirRol(l.tramo);
-        require(!l.enTraspaso, "Traspaso ya ofrecido");
+        _exigirFase(l, Estado.EnRuta);
+        _exigirPuesto(l, l.tramo);
+        require(!l.enTraspaso, TraspasoYaOfrecido());
 
         l.enTraspaso = true;
         emit CustodiaOfrecida(_id, msg.sender, l.cadena[l.tramo + 1]);
@@ -217,11 +252,10 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     ///         Cuando lo recibe el distribuidor, el lote queda entregado y se paga a la viña.
     function recibirCustodia(uint256 _id) external nonReentrant {
         Lote storage l = _lote(_id);
-        _exigirEnRuta(l);
+        _exigirFase(l, Estado.EnRuta);
         uint8 siguiente = l.tramo + 1;
-        require(msg.sender == l.cadena[siguiente], "No eres el siguiente custodio");
-        _exigirRol(siguiente);
-        require(l.enTraspaso, "Falta que el custodio entregue");
+        _exigirPuesto(l, siguiente);
+        require(l.enTraspaso, TraspasoNoOfrecido());
 
         address anterior = l.cadena[l.tramo];
         l.tramo = siguiente;
@@ -240,9 +274,9 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     ///         del rango, el lote queda comprometido, el custodio de ese momento queda
     ///         como responsable y se reembolsa al distribuidor.
     function registrarTemperatura(uint256 _id, int16 _decimas) external nonReentrant {
-        require(rolDe[msg.sender] == Rol.Oraculo, "Solo el oraculo registra temperaturas");
+        _exigirRol(msg.sender, Rol.Oraculo);
         Lote storage l = _lote(_id);
-        _exigirEnRuta(l);
+        _exigirFase(l, Estado.EnRuta);
 
         address custodio = l.cadena[l.tramo];
         l.ultimaTemperatura = _decimas;
@@ -262,14 +296,14 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     function reclamarTimeout(uint256 _id) external nonReentrant {
         Lote storage l = _lote(_id);
         if (l.estado == Estado.PendienteFirmas) {
-            require(block.timestamp > l.plazo, "El plazo sigue vigente");
+            require(block.timestamp > l.plazo, PlazoVigente());
             l.estado = Estado.Cancelado;
-            emit LoteCancelado(_id, "Firmas incompletas");
+            emit LoteCancelado(_id);
             if (l.firmas & (1 << DISTRIBUIDOR) != 0) {
                 _pagar(l.cadena[DISTRIBUIDOR], l.precio);
             }
         } else if (l.estado == Estado.EnRuta) {
-            require(block.timestamp > l.plazo, "El plazo sigue vigente");
+            require(block.timestamp > l.plazo, PlazoVigente());
             // Con un traspaso ofrecido, la demora es de quien debía recibirlo.
             uint8 culpable = l.tramo;
             if (l.enTraspaso) {
@@ -287,21 +321,20 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
             }
             _pagar(cobra, l.precio);
         } else {
-            revert("El lote ya termino");
+            revert EstadoIncorrecto(l.estado);
         }
     }
 
     /// @notice El distribuidor marca una botella como vendida. Una botella se vende
     ///         una sola vez: un serial clonado se detecta en la segunda venta.
     /// @param _prueba Prueba de Merkle del serial contra `raizBotellas`.
-    function marcarVendida(uint256 _id, string calldata _serial, bytes32[] calldata _prueba) external nonReentrant {
+    function marcarVendida(uint256 _id, string calldata _serial, bytes32[] calldata _prueba) external {
         Lote storage l = _lote(_id);
-        require(l.estado == Estado.Entregado, "El lote no fue entregado");
-        require(msg.sender == l.cadena[DISTRIBUIDOR], "Solo el distribuidor del lote vende");
-        _exigirRol(DISTRIBUIDOR);
+        require(l.estado == Estado.Entregado, EstadoIncorrecto(l.estado));
+        _exigirPuesto(l, DISTRIBUIDOR);
         bytes32 hoja = _hoja(_serial);
-        require(MerkleProof.verifyCalldata(_prueba, l.raizBotellas, hoja), "La botella no pertenece al lote");
-        require(!_vendidas[_id][hoja], "Botella ya vendida");
+        require(MerkleProof.verifyCalldata(_prueba, l.raizBotellas, hoja), BotellaAjena());
+        require(!_vendidas[_id][hoja], BotellaYaVendida());
 
         _vendidas[_id][hoja] = true;
         emit BotellaVendida(_id, hoja, _serial);
@@ -310,11 +343,21 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     /// @notice Retira un pago que no se pudo entregar automáticamente.
     function retirar() external nonReentrant {
         uint256 monto = pendientes[msg.sender];
-        require(monto > 0, "No tienes saldo pendiente");
+        require(monto > 0, SinSaldo());
         pendientes[msg.sender] = 0;
         emit Retiro(msg.sender, monto);
         (bool ok, ) = payable(msg.sender).call{value: monto}("");
-        require(ok, "Transferencia fallida");
+        require(ok, TransferenciaFallida());
+    }
+
+    /// @notice Nadie puede autorizar a otro a mover el lote: solo cambia de manos por custodia.
+    function approve(address, uint256) public pure override {
+        revert NoTransferible();
+    }
+
+    /// @notice Nadie puede autorizar a otro a mover el lote: solo cambia de manos por custodia.
+    function setApprovalForAll(address, bool) public pure override {
+        revert NoTransferible();
     }
 
     // ─────────────────────── Consultas (gratis) ───────────────────────
@@ -336,17 +379,12 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
         vendida = _vendidas[_id][hoja];
     }
 
-    /// @notice Dice si un hash coincide con el del certificado de origen del lote.
-    function verificarCertificado(uint256 _id, bytes32 _hash) external view returns (bool) {
-        return _lote(_id).hashCertificado == _hash;
-    }
-
     // ─────────────────────── Funciones internas ───────────────────────
 
-    /// @dev El NFT solo cambia de manos por custodia (`_mint` y `_transfer` pasan
-    ///      `auth` en cero). `transferFrom` y `safeTransferFrom` pasan a quien llama, y revierten.
+    /// @dev `_mint` y `_transfer` pasan `auth` en cero. `transferFrom` y
+    ///      `safeTransferFrom` pasan a quien llama, y revierten.
     function _update(address _to, uint256 _tokenId, address _auth) internal override returns (address) {
-        require(_auth == address(0), "El lote solo cambia de manos por custodia");
+        require(_auth == address(0), NoTransferible());
         return super._update(_to, _tokenId, _auth);
     }
 
@@ -359,14 +397,14 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
         bytes32 _raizBotellas,
         uint256 _precio
     ) private view {
-        require(_codigoValido(bytes(_codigo)), "Codigo invalido");
-        require(!_codigoUsado[keccak256(bytes(_codigo))], "Codigo ya usado");
+        require(_codigoValido(bytes(_codigo)), CodigoInvalido());
+        require(!_codigoUsado[keccak256(bytes(_codigo))], CodigoUsado());
         uint256 largoCepa = bytes(_cepa).length;
-        require(largoCepa > 0 && largoCepa <= LARGO_MAX_CEPA, "Cepa invalida");
-        require(_botellas > 0 && _botellas <= MAX_BOTELLAS, "Cantidad de botellas invalida");
-        require(_embotellado > 0 && _embotellado <= block.timestamp, "Fecha de embotellado invalida");
-        require(_hashCertificado != bytes32(0) && _raizBotellas != bytes32(0), "Hash vacio");
-        require(_precio > 0, "Precio invalido");
+        require(largoCepa > 0 && largoCepa <= LARGO_MAX_CEPA, CepaInvalida());
+        require(_botellas > 0 && _botellas <= MAX_BOTELLAS, BotellasInvalidas());
+        require(_embotellado > 0 && _embotellado <= block.timestamp, FechaInvalida());
+        require(_hashCertificado != bytes32(0) && _raizBotellas != bytes32(0), HashVacio());
+        require(_precio > 0, PrecioInvalido());
     }
 
     /// @dev Solo A–Z, 0–9 y guion, con largo entre LARGO_MIN_CODIGO y LARGO_MAX_CODIGO.
@@ -384,6 +422,10 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
         return true;
     }
 
+    function _plazoValido(uint256 _segundos) private pure returns (bool) {
+        return _segundos >= 1 minutes && _segundos <= PLAZO_MAXIMO;
+    }
+
     /// @dev Igual que StandardMerkleTree de @openzeppelin/merkle-tree con tipo `string`.
     ///      El doble hash impide hacer pasar un nodo interno del árbol por una hoja.
     function _hoja(string calldata _serial) private pure returns (bytes32) {
@@ -391,28 +433,34 @@ contract WineChain is ERC721, Ownable, ReentrancyGuard {
     }
 
     function _lote(uint256 _id) private view returns (Lote storage) {
-        require(_id > 0 && _id <= totalLotes, "Lote inexistente");
+        require(_id > 0 && _id <= totalLotes, LoteInexistente());
         return _lotes[_id];
     }
 
-    function _exigirEnRuta(Lote storage _l) private view {
-        require(_l.estado == Estado.EnRuta, "El lote no esta en ruta");
-        require(block.timestamp <= _l.plazo, "Plazo de entrega vencido");
+    /// @dev El lote debe estar en `_estado` y dentro del plazo de esa fase.
+    function _exigirFase(Lote storage _l, Estado _estado) private view {
+        require(_l.estado == _estado, EstadoIncorrecto(_l.estado));
+        require(block.timestamp <= _l.plazo, PlazoVencido());
     }
 
-    function _indiceEnCadena(Lote storage _l, address _cuenta) private view returns (uint8) {
+    function _indiceEnCadena(Lote storage _l) private view returns (uint8) {
         for (uint8 i = 0; i < 4; i++) {
-            if (_l.cadena[i] == _cuenta) {
+            if (_l.cadena[i] == msg.sender) {
                 return i;
             }
         }
-        revert("No participas en este lote");
+        revert NoTeCorresponde();
     }
 
-    /// @dev Quien actúa en el puesto `_indice` de la cadena debe conservar ese rol:
-    ///      un participante dado de baja (o con otro rol) ya no actúa en sus lotes.
-    function _exigirRol(uint8 _indice) private view {
-        require(rolDe[msg.sender] == Rol(_indice + 1), "Tu rol fue revocado");
+    /// @dev Quien llama debe ocupar el puesto `_indice` de la cadena y conservar su rol.
+    function _exigirPuesto(Lote storage _l, uint8 _indice) private view {
+        require(msg.sender == _l.cadena[_indice], NoTeCorresponde());
+        _exigirRol(msg.sender, Rol(_indice + 1));
+    }
+
+    /// @dev Un participante dado de baja (o con otro rol) ya no actúa, ni en los lotes que firmó.
+    function _exigirRol(address _cuenta, Rol _rol) private view {
+        require(rolDe[_cuenta] == _rol, RolIncorrecto(_cuenta, _rol));
     }
 
     /// @dev Pago "push" con respaldo "pull": si el destinatario rechaza el Ether

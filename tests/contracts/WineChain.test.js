@@ -4,6 +4,8 @@ import { network } from 'hardhat'
 
 const { ethers, networkHelpers } = await network.create()
 const { loadFixture, time } = networkHelpers
+/** Da la interfaz con la que se reconocen los errores del contrato. */
+const WineChain = await ethers.getContractFactory('WineChain')
 
 const Rol = { Ninguno: 0, Vina: 1, Transportista: 2, Aduana: 3, Distribuidor: 4, Oraculo: 5 }
 const Estado = { PendienteFirmas: 0, EnRuta: 1, Entregado: 2, Comprometido: 3, Cancelado: 4 }
@@ -161,13 +163,13 @@ async function ofrecido() {
 
 describe('WineChain', () => {
   describe('despliegue', () => {
-    it('fija los plazos, el consorcio como dueño y el bloque de despliegue', async () => {
+    it('fija los plazos, el consorcio y el bloque de despliegue', async () => {
       const [consorcio] = await ethers.getSigners()
       const wineChain = await ethers.deployContract('WineChain', [PLAZO_FIRMAS, PLAZO_ENTREGA])
       const recibo = await wineChain.deploymentTransaction().wait()
       expect(await wineChain.duracionFirmas()).to.equal(PLAZO_FIRMAS)
       expect(await wineChain.duracionEntrega()).to.equal(PLAZO_ENTREGA)
-      expect(await wineChain.owner()).to.equal(consorcio.address)
+      expect(await wineChain.consorcio()).to.equal(consorcio.address)
       expect(await wineChain.bloqueDespliegue()).to.equal(BigInt(recibo.blockNumber))
       expect(await wineChain.totalLotes()).to.equal(0n)
     })
@@ -196,11 +198,11 @@ describe('WineChain', () => {
     })
 
     it('rechaza un plazo de firmas de 59 segundos', async () => {
-      await expect(ethers.deployContract('WineChain', [59, 60])).to.be.revertedWith('Plazo minimo: 1 minuto')
+      await expect(ethers.deployContract('WineChain', [59, 60])).to.be.revertedWithCustomError(WineChain, 'PlazoInvalido')
     })
 
     it('rechaza un plazo de entrega de 59 segundos', async () => {
-      await expect(ethers.deployContract('WineChain', [60, 59])).to.be.revertedWith('Plazo minimo: 1 minuto')
+      await expect(ethers.deployContract('WineChain', [60, 59])).to.be.revertedWithCustomError(WineChain, 'PlazoInvalido')
     })
 
     it('acepta plazos de exactamente 365 días', async () => {
@@ -216,7 +218,7 @@ describe('WineChain', () => {
     }
     for (const [caso, plazos] of Object.entries(plazosLargos)) {
       it(`rechaza un plazo ${caso}`, async () => {
-        await expect(ethers.deployContract('WineChain', plazos)).to.be.revertedWith('Plazo maximo: 365 dias')
+        await expect(ethers.deployContract('WineChain', plazos)).to.be.revertedWithCustomError(WineChain, 'PlazoInvalido')
       })
     }
 
@@ -244,22 +246,21 @@ describe('WineChain', () => {
     it('solo el consorcio registra participantes', async () => {
       const { wineChain, vina, extrano } = await loadFixture(desplegar)
       await expect(wineChain.connect(vina).registrarParticipante(extrano, Rol.Vina))
-        .to.be.revertedWithCustomError(wineChain, 'OwnableUnauthorizedAccount')
-        .withArgs(vina.address)
+        .to.be.revertedWithCustomError(WineChain, 'SoloConsorcio')
     })
 
     it('rechaza la dirección cero', async () => {
       const { wineChain } = await loadFixture(desplegar)
-      await expect(wineChain.registrarParticipante(ethers.ZeroAddress, Rol.Vina)).to.be.revertedWith('Direccion vacia')
+      await expect(wineChain.registrarParticipante(ethers.ZeroAddress, Rol.Vina)).to.be.revertedWithCustomError(WineChain, 'DireccionVacia')
     })
 
     it('Rol.Ninguno da de baja: la viña ya no puede crear lotes', async () => {
       const c = await loadFixture(desplegar)
       await c.wineChain.registrarParticipante(c.vina, Rol.Ninguno)
       expect(await c.wineChain.rolDe(c.vina)).to.equal(BigInt(Rol.Ninguno))
-      await expect(c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c)))).to.be.revertedWith(
-        'Solo una vina crea lotes',
-      )
+      await expect(c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c))))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.vina.address, Rol.Vina)
     })
 
     it('rechaza un rol fuera del enum', async () => {
@@ -318,9 +319,9 @@ describe('WineChain', () => {
     for (const cuenta of ['transportista', 'distribuidor', 'oraculo', 'extrano', 'consorcio']) {
       it(`rechaza que lo cree la cuenta ${cuenta}, que no es viña`, async () => {
         const c = await loadFixture(desplegar)
-        await expect(c.wineChain.connect(c[cuenta]).crearLote(...(await argumentosLote(c)))).to.be.revertedWith(
-          'Solo una vina crea lotes',
-        )
+        await expect(c.wineChain.connect(c[cuenta]).crearLote(...(await argumentosLote(c))))
+          .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+          .withArgs(c[cuenta].address, Rol.Vina)
       })
     }
 
@@ -351,17 +352,17 @@ describe('WineChain', () => {
     for (const [caso, codigo] of Object.entries(codigosInvalidos)) {
       it(`rechaza un código ${caso}`, async () => {
         const c = await loadFixture(desplegar)
-        await expect(c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { codigo })))).to.be.revertedWith(
-          'Codigo invalido',
-        )
+        await expect(
+          c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { codigo }))),
+        ).to.be.revertedWithCustomError(WineChain, 'CodigoInvalido')
       })
     }
 
     it('rechaza un código ya usado, para que un serial no exista en dos lotes', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c)))).to.be.revertedWith(
-        'Codigo ya usado',
-      )
+      await expect(
+        c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c))),
+      ).to.be.revertedWithCustomError(WineChain, 'CodigoUsado')
     })
 
     const cepasValidas = {
@@ -387,9 +388,9 @@ describe('WineChain', () => {
     for (const [caso, cepa] of Object.entries(cepasInvalidas)) {
       it(`rechaza una cepa ${caso}`, async () => {
         const c = await loadFixture(desplegar)
-        await expect(c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { cepa })))).to.be.revertedWith(
-          'Cepa invalida',
-        )
+        await expect(
+          c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { cepa }))),
+        ).to.be.revertedWithCustomError(WineChain, 'CepaInvalida')
       })
     }
 
@@ -406,7 +407,7 @@ describe('WineChain', () => {
         const c = await loadFixture(desplegar)
         await expect(
           c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { botellas }))),
-        ).to.be.revertedWith('Cantidad de botellas invalida')
+        ).to.be.revertedWithCustomError(WineChain, 'BotellasInvalidas')
       })
     }
 
@@ -424,35 +425,35 @@ describe('WineChain', () => {
       await time.setNextBlockTimestamp(ahora)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { embotellado: ahora + 1 }))),
-      ).to.be.revertedWith('Fecha de embotellado invalida')
+      ).to.be.revertedWithCustomError(WineChain, 'FechaInvalida')
     })
 
     it('rechaza una fecha de embotellado en cero', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { embotellado: 0 }))),
-      ).to.be.revertedWith('Fecha de embotellado invalida')
+      ).to.be.revertedWithCustomError(WineChain, 'FechaInvalida')
     })
 
     it('rechaza un hash de certificado vacío', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { hashCertificado: ethers.ZeroHash }))),
-      ).to.be.revertedWith('Hash vacio')
+      ).to.be.revertedWithCustomError(WineChain, 'HashVacio')
     })
 
     it('rechaza una raíz de botellas vacía', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { raizBotellas: ethers.ZeroHash }))),
-      ).to.be.revertedWith('Hash vacio')
+      ).to.be.revertedWithCustomError(WineChain, 'HashVacio')
     })
 
     it('rechaza un precio de 0 y acepta uno de 1 wei', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { precio: 0n }))),
-      ).to.be.revertedWith('Precio invalido')
+      ).to.be.revertedWithCustomError(WineChain, 'PrecioInvalido')
       await c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { precio: 1n })))
       expect((await c.wineChain.lote(ID)).precio).to.equal(1n)
     })
@@ -461,21 +462,27 @@ describe('WineChain', () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { transportista: c.aduana.address }))),
-      ).to.be.revertedWith('Transportista no registrado')
+      )
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.aduana.address, Rol.Transportista)
     })
 
     it('rechaza una aduana sin ese rol', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { aduana: c.extrano.address }))),
-      ).to.be.revertedWith('Aduana no registrada')
+      )
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.extrano.address, Rol.Aduana)
     })
 
     it('rechaza un distribuidor sin ese rol', async () => {
       const c = await loadFixture(desplegar)
       await expect(
         c.wineChain.connect(c.vina).crearLote(...(await argumentosLote(c, { distribuidor: c.vina.address }))),
-      ).to.be.revertedWith('Distribuidor no registrado')
+      )
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.vina.address, Rol.Distribuidor)
     })
   })
 
@@ -523,18 +530,18 @@ describe('WineChain', () => {
     it('rechaza que alguien firme dos veces', async () => {
       const c = await loadFixture(conLote)
       await c.wineChain.connect(c.transportista).firmar(ID)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWith('Ya firmaste')
+      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWithCustomError(WineChain, 'YaFirmaste')
     })
 
     it('rechaza que la viña firme de nuevo: ya firmó al crear el lote', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.vina).firmar(ID)).to.be.revertedWith('Ya firmaste')
+      await expect(c.wineChain.connect(c.vina).firmar(ID)).to.be.revertedWithCustomError(WineChain, 'YaFirmaste')
     })
 
     for (const cuenta of ['extrano', 'oraculo', 'consorcio']) {
       it(`rechaza la firma de ${cuenta}, que no está en la cadena del lote`, async () => {
         const c = await loadFixture(conLote)
-        await expect(c.wineChain.connect(c[cuenta]).firmar(ID)).to.be.revertedWith('No participas en este lote')
+        await expect(c.wineChain.connect(c[cuenta]).firmar(ID)).to.be.revertedWithCustomError(WineChain, 'NoTeCorresponde')
       })
     }
 
@@ -542,29 +549,33 @@ describe('WineChain', () => {
     for (const [caso, value] of Object.entries(montosInvalidos)) {
       it(`rechaza un depósito del distribuidor de ${caso} del precio`, async () => {
         const c = await loadFixture(conLote)
-        await expect(c.wineChain.connect(c.distribuidor).firmar(ID, { value })).to.be.revertedWith(
-          'Debes depositar el precio exacto',
-        )
+        await expect(c.wineChain.connect(c.distribuidor).firmar(ID, { value }))
+          .to.be.revertedWithCustomError(WineChain, 'MontoIncorrecto')
+          .withArgs(PRECIO)
       })
     }
 
     it('rechaza la firma de un participante dado de baja', async () => {
       const c = await loadFixture(conLote)
       await c.wineChain.registrarParticipante(c.transportista, Rol.Ninguno)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWith('Tu rol fue revocado')
+      await expect(c.wineChain.connect(c.transportista).firmar(ID))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.transportista.address, Rol.Transportista)
     })
 
     it('rechaza la firma de un participante que ahora tiene otro rol', async () => {
       const c = await loadFixture(conLote)
       await c.wineChain.registrarParticipante(c.transportista, Rol.Aduana)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWith('Tu rol fue revocado')
+      await expect(c.wineChain.connect(c.transportista).firmar(ID))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.transportista.address, Rol.Transportista)
     })
 
     it('rechaza Ether de quien no es el distribuidor', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID, { value: 1n })).to.be.revertedWith(
-        'Solo el distribuidor deposita',
-      )
+      await expect(c.wineChain.connect(c.transportista).firmar(ID, { value: 1n }))
+        .to.be.revertedWithCustomError(WineChain, 'MontoIncorrecto')
+        .withArgs(0n)
     })
 
     it('acepta una firma justo en el último segundo del plazo', async () => {
@@ -576,18 +587,20 @@ describe('WineChain', () => {
     it('rechaza una firma un segundo después del plazo', async () => {
       const c = await loadFixture(conLote)
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo + 1n)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWith('Plazo de firmas vencido')
+      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVencido')
     })
 
     it('rechaza firmar un lote que ya salió', async () => {
       const c = await loadFixture(enRuta)
-      await expect(c.wineChain.connect(c.transportista).firmar(ID)).to.be.revertedWith('El lote no espera firmas')
+      await expect(c.wineChain.connect(c.transportista).firmar(ID))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.EnRuta)
     })
 
     for (const id of [0n, 2n]) {
       it(`rechaza firmar el lote ${id}, que no existe`, async () => {
         const c = await loadFixture(conLote)
-        await expect(c.wineChain.connect(c.transportista).firmar(id)).to.be.revertedWith('Lote inexistente')
+        await expect(c.wineChain.connect(c.transportista).firmar(id)).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
       })
     }
   })
@@ -636,48 +649,52 @@ describe('WineChain', () => {
 
     it('rechaza recibir un lote que el custodio no ha ofrecido', async () => {
       const c = await loadFixture(enRuta)
-      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWith(
-        'Falta que el custodio entregue',
+      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWithCustomError(
+        WineChain,
+        'TraspasoNoOfrecido',
       )
     })
 
     for (const cuenta of ['transportista', 'aduana', 'distribuidor', 'extrano']) {
       it(`rechaza que ${cuenta} ofrezca un lote cuya custodia no tiene`, async () => {
         const c = await loadFixture(enRuta)
-        await expect(c.wineChain.connect(c[cuenta]).entregarCustodia(ID)).to.be.revertedWith('No tienes la custodia')
+        await expect(c.wineChain.connect(c[cuenta]).entregarCustodia(ID)).to.be.revertedWithCustomError(WineChain, 'NoTeCorresponde')
       })
     }
 
     it('rechaza ofrecer dos veces el mismo traspaso', async () => {
       const c = await loadFixture(ofrecido)
-      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWith('Traspaso ya ofrecido')
+      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWithCustomError(WineChain, 'TraspasoYaOfrecido')
     })
 
     for (const cuenta of ['aduana', 'distribuidor', 'vina', 'extrano']) {
       it(`rechaza que ${cuenta} reciba un traspaso que no le corresponde`, async () => {
         const c = await loadFixture(ofrecido)
-        await expect(c.wineChain.connect(c[cuenta]).recibirCustodia(ID)).to.be.revertedWith(
-          'No eres el siguiente custodio',
+        await expect(c.wineChain.connect(c[cuenta]).recibirCustodia(ID)).to.be.revertedWithCustomError(
+          WineChain,
+          'NoTeCorresponde',
         )
       })
     }
 
     it('rechaza ofrecer y recibir un lote que espera firmas', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWith('El lote no esta en ruta')
-      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWith(
-        'El lote no esta en ruta',
-      )
+      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.PendienteFirmas)
+      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.PendienteFirmas)
     })
 
     it('rechaza ofrecer y recibir un lote ya entregado', async () => {
       const c = await loadFixture(entregado)
-      await expect(c.wineChain.connect(c.distribuidor).entregarCustodia(ID)).to.be.revertedWith(
-        'El lote no esta en ruta',
-      )
-      await expect(c.wineChain.connect(c.distribuidor).recibirCustodia(ID)).to.be.revertedWith(
-        'El lote no esta en ruta',
-      )
+      await expect(c.wineChain.connect(c.distribuidor).entregarCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.Entregado)
+      await expect(c.wineChain.connect(c.distribuidor).recibirCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.Entregado)
     })
 
     it('acepta ofrecer justo en el último segundo del plazo de entrega', async () => {
@@ -689,7 +706,7 @@ describe('WineChain', () => {
     it('rechaza ofrecer un segundo después del plazo de entrega', async () => {
       const c = await loadFixture(enRuta)
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo + 1n)
-      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWith('Plazo de entrega vencido')
+      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVencido')
     })
 
     it('acepta recibir justo en el último segundo del plazo de entrega', async () => {
@@ -701,21 +718,26 @@ describe('WineChain', () => {
     it('rechaza recibir un segundo después del plazo de entrega', async () => {
       const c = await loadFixture(ofrecido)
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo + 1n)
-      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWith(
-        'Plazo de entrega vencido',
+      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWithCustomError(
+        WineChain,
+        'PlazoVencido',
       )
     })
 
     it('rechaza que ofrezca un custodio dado de baja', async () => {
       const c = await loadFixture(enRuta)
       await c.wineChain.registrarParticipante(c.vina, Rol.Ninguno)
-      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID)).to.be.revertedWith('Tu rol fue revocado')
+      await expect(c.wineChain.connect(c.vina).entregarCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.vina.address, Rol.Vina)
     })
 
     it('rechaza que reciba un participante dado de baja', async () => {
       const c = await loadFixture(ofrecido)
       await c.wineChain.registrarParticipante(c.transportista, Rol.Ninguno)
-      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID)).to.be.revertedWith('Tu rol fue revocado')
+      await expect(c.wineChain.connect(c.transportista).recibirCustodia(ID))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.transportista.address, Rol.Transportista)
     })
   })
 
@@ -784,54 +806,55 @@ describe('WineChain', () => {
     for (const cuenta of ['vina', 'transportista', 'extrano', 'consorcio']) {
       it(`rechaza la lectura de ${cuenta}, que no es oráculo`, async () => {
         const c = await loadFixture(enRuta)
-        await expect(c.wineChain.connect(c[cuenta]).registrarTemperatura(ID, 140)).to.be.revertedWith(
-          'Solo el oraculo registra temperaturas',
-        )
+        await expect(c.wineChain.connect(c[cuenta]).registrarTemperatura(ID, 140))
+          .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+          .withArgs(c[cuenta].address, Rol.Oraculo)
       })
     }
 
     it('rechaza lecturas de un lote que espera firmas', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140)).to.be.revertedWith(
-        'El lote no esta en ruta',
-      )
+      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.PendienteFirmas)
     })
 
     it('rechaza lecturas de un lote ya comprometido', async () => {
       const c = await loadFixture(enRuta)
       await c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 200)
-      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140)).to.be.revertedWith(
-        'El lote no esta en ruta',
-      )
+      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.Comprometido)
     })
 
     it('rechaza lecturas después del plazo de entrega', async () => {
       const c = await loadFixture(enRuta)
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo + 1n)
-      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140)).to.be.revertedWith(
-        'Plazo de entrega vencido',
+      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 140)).to.be.revertedWithCustomError(
+        WineChain,
+        'PlazoVencido',
       )
     })
 
     it('rechaza lecturas de un lote que no existe', async () => {
       const c = await loadFixture(enRuta)
-      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(2n, 140)).to.be.revertedWith('Lote inexistente')
+      await expect(c.wineChain.connect(c.oraculo).registrarTemperatura(2n, 140)).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
     })
   })
 
   describe('reclamarTimeout', () => {
     it('rechaza cancelar mientras el plazo de firmas sigue vigente, incluso en su último segundo', async () => {
       const c = await loadFixture(conLote)
-      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWith('El plazo sigue vigente')
+      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVigente')
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo)
-      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWith('El plazo sigue vigente')
+      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVigente')
     })
 
     it('cancela un lote sin firmas completas y sin depósito, sin mover Ether', async () => {
       const c = await loadFixture(conLote)
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo + 1n)
       const tx = c.wineChain.connect(c.extrano).reclamarTimeout(ID)
-      await expect(tx).to.emit(c.wineChain, 'LoteCancelado').withArgs(ID, 'Firmas incompletas')
+      await expect(tx).to.emit(c.wineChain, 'LoteCancelado').withArgs(ID)
       await expect(tx).to.changeEtherBalances(ethers, [c.wineChain, c.distribuidor, c.extrano], [0n, 0n, 0n])
       expect((await c.wineChain.lote(ID)).estado).to.equal(BigInt(Estado.Cancelado))
     })
@@ -851,9 +874,9 @@ describe('WineChain', () => {
 
     it('rechaza reclamar mientras el plazo de entrega sigue vigente, incluso en su último segundo', async () => {
       const c = await loadFixture(enRuta)
-      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWith('El plazo sigue vigente')
+      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVigente')
       await time.setNextBlockTimestamp((await c.wineChain.lote(ID)).plazo)
-      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWith('El plazo sigue vigente')
+      await expect(c.wineChain.connect(c.extrano).reclamarTimeout(ID)).to.be.revertedWithCustomError(WineChain, 'PlazoVigente')
     })
 
     it('con la entrega vencida y sin traspaso ofrecido, culpa al custodio y reembolsa al distribuidor', async () => {
@@ -906,30 +929,38 @@ describe('WineChain', () => {
     })
 
     const terminados = {
-      entregado,
-      comprometido: async function comprometido() {
-        const c = await enRuta()
-        await c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 200)
-        return c
-      },
-      cancelado: async function cancelado() {
-        const c = await conLote()
-        await time.increaseTo((await c.wineChain.lote(ID)).plazo + 1n)
-        await c.wineChain.reclamarTimeout(ID)
-        return c
-      },
+      entregado: [entregado, Estado.Entregado],
+      comprometido: [
+        async function comprometido() {
+          const c = await enRuta()
+          await c.wineChain.connect(c.oraculo).registrarTemperatura(ID, 200)
+          return c
+        },
+        Estado.Comprometido,
+      ],
+      cancelado: [
+        async function cancelado() {
+          const c = await conLote()
+          await time.increaseTo((await c.wineChain.lote(ID)).plazo + 1n)
+          await c.wineChain.reclamarTimeout(ID)
+          return c
+        },
+        Estado.Cancelado,
+      ],
     }
-    for (const [caso, fixture] of Object.entries(terminados)) {
+    for (const [caso, [fixture, estado]] of Object.entries(terminados)) {
       it(`rechaza reclamar un lote ${caso}`, async () => {
         const c = await loadFixture(fixture)
         await time.increase(DIA * 2)
-        await expect(c.wineChain.reclamarTimeout(ID)).to.be.revertedWith('El lote ya termino')
+        await expect(c.wineChain.reclamarTimeout(ID))
+          .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+          .withArgs(estado)
       })
     }
 
     it('rechaza reclamar un lote que no existe', async () => {
       const c = await loadFixture(desplegar)
-      await expect(c.wineChain.reclamarTimeout(ID)).to.be.revertedWith('Lote inexistente')
+      await expect(c.wineChain.reclamarTimeout(ID)).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
     })
   })
 
@@ -957,8 +988,9 @@ describe('WineChain', () => {
     it('detecta un serial clonado: la segunda venta revierte', async () => {
       const c = await loadFixture(entregado)
       await c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA)
-      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWith(
-        'Botella ya vendida',
+      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWithCustomError(
+        WineChain,
+        'BotellaYaVendida',
       )
     })
 
@@ -977,8 +1009,9 @@ describe('WineChain', () => {
       it(`rechaza ${caso}`, async () => {
         const c = await loadFixture(entregado)
         expect([...(await c.wineChain.verificarBotella(ID, serial, prueba))]).to.deep.equal([false, false])
-        await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, serial, prueba)).to.be.revertedWith(
-          'La botella no pertenece al lote',
+        await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, serial, prueba)).to.be.revertedWithCustomError(
+          WineChain,
+          'BotellaAjena',
         )
       })
     }
@@ -986,47 +1019,39 @@ describe('WineChain', () => {
     it('rechaza que venda un distribuidor dado de baja', async () => {
       const c = await loadFixture(entregado)
       await c.wineChain.registrarParticipante(c.distribuidor, Rol.Ninguno)
-      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWith(
-        'Tu rol fue revocado',
-      )
+      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA))
+        .to.be.revertedWithCustomError(WineChain, 'RolIncorrecto')
+        .withArgs(c.distribuidor.address, Rol.Distribuidor)
     })
 
     it('rechaza vender antes de la entrega', async () => {
       const c = await loadFixture(enRuta)
-      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWith(
-        'El lote no fue entregado',
-      )
+      await expect(c.wineChain.connect(c.distribuidor).marcarVendida(ID, SERIAL, PRUEBA))
+        .to.be.revertedWithCustomError(WineChain, 'EstadoIncorrecto')
+        .withArgs(Estado.EnRuta)
     })
 
     for (const cuenta of ['vina', 'aduana', 'extrano']) {
       it(`rechaza que ${cuenta} venda, porque no es el distribuidor del lote`, async () => {
         const c = await loadFixture(entregado)
-        await expect(c.wineChain.connect(c[cuenta]).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWith(
-          'Solo el distribuidor del lote vende',
+        await expect(c.wineChain.connect(c[cuenta]).marcarVendida(ID, SERIAL, PRUEBA)).to.be.revertedWithCustomError(
+          WineChain,
+          'NoTeCorresponde',
         )
       })
     }
 
     it('rechaza verificar una botella de un lote que no existe', async () => {
       const c = await loadFixture(entregado)
-      await expect(c.wineChain.verificarBotella(2n, SERIAL, PRUEBA)).to.be.revertedWith('Lote inexistente')
+      await expect(c.wineChain.verificarBotella(2n, SERIAL, PRUEBA)).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
     })
   })
 
   describe('consultas', () => {
-    it('verificarCertificado reconoce el hash del certificado y rechaza cualquier otro', async () => {
-      const c = await loadFixture(conLote)
-      expect(await c.wineChain.verificarCertificado(ID, HASH_CERTIFICADO)).to.equal(true)
-      const alterado = ethers.sha256(ethers.toUtf8Bytes('Lote: 100 Cabernet 2024'))
-      expect(await c.wineChain.verificarCertificado(ID, alterado)).to.equal(false)
-      expect(await c.wineChain.verificarCertificado(ID, ethers.ZeroHash)).to.equal(false)
-    })
-
     for (const id of [0n, 2n]) {
-      it(`lote(${id}) y verificarCertificado(${id}) revierten porque el lote no existe`, async () => {
+      it(`lote(${id}) revierte porque el lote no existe`, async () => {
         const c = await loadFixture(conLote)
-        await expect(c.wineChain.lote(id)).to.be.revertedWith('Lote inexistente')
-        await expect(c.wineChain.verificarCertificado(id, HASH_CERTIFICADO)).to.be.revertedWith('Lote inexistente')
+        await expect(c.wineChain.lote(id)).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
       })
     }
   })
@@ -1036,27 +1061,39 @@ describe('WineChain', () => {
       const c = await loadFixture(conLote)
       await expect(
         c.wineChain.connect(c.vina).transferFrom(c.vina, c.extrano, ID),
-      ).to.be.revertedWith('El lote solo cambia de manos por custodia')
+      ).to.be.revertedWithCustomError(WineChain, 'NoTransferible')
     })
 
     it('safeTransferFrom revierte, con y sin datos', async () => {
       const c = await loadFixture(conLote)
       const sinDatos = c.wineChain.connect(c.vina)['safeTransferFrom(address,address,uint256)']
       const conDatos = c.wineChain.connect(c.vina)['safeTransferFrom(address,address,uint256,bytes)']
-      await expect(sinDatos(c.vina, c.extrano, ID)).to.be.revertedWith('El lote solo cambia de manos por custodia')
-      await expect(conDatos(c.vina, c.extrano, ID, '0x')).to.be.revertedWith(
-        'El lote solo cambia de manos por custodia',
+      await expect(sinDatos(c.vina, c.extrano, ID)).to.be.revertedWithCustomError(WineChain, 'NoTransferible')
+      await expect(conDatos(c.vina, c.extrano, ID, '0x')).to.be.revertedWithCustomError(
+        WineChain,
+        'NoTransferible',
       )
     })
 
-    it('una aprobación no sirve para sacar el lote de la cadena', async () => {
+    it('approve revierte: nadie puede autorizar a otro a mover el lote', async () => {
       const c = await loadFixture(conLote)
-      await c.wineChain.connect(c.vina).approve(c.extrano, ID)
-      await expect(
-        c.wineChain.connect(c.extrano).transferFrom(c.vina, c.extrano, ID),
-      ).to.be.revertedWith('El lote solo cambia de manos por custodia')
-      expect(await c.wineChain.ownerOf(ID)).to.equal(c.vina.address)
+      await expect(c.wineChain.connect(c.vina).approve(c.extrano, ID)).to.be.revertedWithCustomError(
+        WineChain,
+        'NoTransferible',
+      )
+      expect(await c.wineChain.getApproved(ID)).to.equal(ethers.ZeroAddress)
     })
+
+    for (const aprobado of [true, false]) {
+      it(`setApprovalForAll(${aprobado}) revierte: nadie opera los lotes de otro`, async () => {
+        const c = await loadFixture(conLote)
+        await expect(c.wineChain.connect(c.vina).setApprovalForAll(c.extrano, aprobado)).to.be.revertedWithCustomError(
+          WineChain,
+          'NoTransferible',
+        )
+        expect(await c.wineChain.isApprovedForAll(c.vina, c.extrano)).to.equal(false)
+      })
+    }
   })
 
   describe('pagos a contratos que se portan mal', () => {
@@ -1104,13 +1141,13 @@ describe('WineChain', () => {
       const c = await loadFixture(receptorComoVina)
       await c.receptor.setModo(Modo.Rechaza)
       await entregar(c)
-      await expect(llamar(c, 'retirar')).to.be.revertedWith('Transferencia fallida')
+      await expect(llamar(c, 'retirar')).to.be.revertedWithCustomError(WineChain, 'TransferenciaFallida')
       expect(await c.wineChain.pendientes(c.receptor)).to.equal(PRECIO)
     })
 
     it('rechaza retirar sin saldo pendiente', async () => {
       const c = await loadFixture(desplegar)
-      await expect(c.wineChain.connect(c.extrano).retirar()).to.be.revertedWith('No tienes saldo pendiente')
+      await expect(c.wineChain.connect(c.extrano).retirar()).to.be.revertedWithCustomError(WineChain, 'SinSaldo')
     })
 
     it('bloquea la reentrada durante el pago de la entrega', async () => {
@@ -1144,7 +1181,7 @@ describe('WineChain', () => {
 
     it('el contrato que actúa como participante recibe los mismos errores', async () => {
       const c = await loadFixture(receptorComoVina)
-      await expect(llamar(c, 'firmar', [2n])).to.be.revertedWith('Lote inexistente')
+      await expect(llamar(c, 'firmar', [2n])).to.be.revertedWithCustomError(WineChain, 'LoteInexistente')
     })
   })
 })
