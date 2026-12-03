@@ -8,7 +8,8 @@
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .prerender && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "vitest run --coverage"
+    "test": "hardhat test --coverage && node scripts/exigir-cobertura.mjs && vitest run --coverage",
+    "gas": "hardhat test --gas-stats"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
