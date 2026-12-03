@@ -23,8 +23,9 @@ export default defineConfig({
       // coverage/ es de Hardhat (lcov.info y html/ del contrato): el sitio va aparte.
       reportsDirectory: 'coverage/sitio',
       include: ['src/**/*.{js,jsx}', 'scripts/**/*.mjs'],
-      // prerender.mjs es solo el punto de entrada de generar-sitio.mjs, sin lógica.
-      exclude: ['scripts/prerender.mjs'],
+      // Puntos de entrada sin lógica: prerender.mjs llama a generar-sitio.mjs y
+      // exigir-cobertura.mjs a lcov.mjs, que sí se prueban.
+      exclude: ['scripts/prerender.mjs', 'scripts/exigir-cobertura.mjs'],
       // La cobertura es del 100%: si baja, `pnpm test` falla.
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
