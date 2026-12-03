@@ -9,14 +9,18 @@
  * - `style-src 'unsafe-inline'`: el CSS va incrustado en el HTML para no bloquear
  *   el primer pintado.
  * - `img-src data:`: los SVG pequeños pueden ir en línea.
+ * - `connect-src`: habilita el RPC público de Ethereum Sepolia para el modo
+ *   espectador y consultas de lectura sin wallet.
  */
+const RPC_SEPOLIA_PUBLICO = 'https://ethereum-sepolia-rpc.publicnode.com'
+
 const POLITICA = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${RPC_SEPOLIA_PUBLICO}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -34,6 +34,13 @@ export const PAGINAS = {
     descripcion:
       'La cadena de frío y el origen de cada botella exportada, en un registro que comparten la viña, el transporte, la aduana y el distribuidor.',
   },
+  '/dapp': {
+    archivo: 'dapp.html',
+    actualizada: '03-12-2026',
+    titulo: 'DApp WineChain: verificación de lotes y cadena de frío',
+    descripcion:
+      'Consulta lotes vitivinícolas, firmas digitales, pruebas de Merkle, lecturas de temperatura y transferencias de custodia en la aplicación WineChain.',
+  },
   '/404': {
     archivo: '404.html',
     titulo: 'Página no encontrada — WineChain',
