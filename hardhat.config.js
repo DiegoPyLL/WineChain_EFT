@@ -8,11 +8,12 @@ import { defineConfig } from 'hardhat/config'
 
 export default defineConfig({
   plugins: [hardhatEthers, hardhatMocha, hardhatEthersChaiMatchers, hardhatNetworkHelpers],
-  // Igual que Remix por defecto: sin optimizador y EVM cancun. Así el gas medido
-  // aquí es el mismo que se ve al desplegar desde Remix.
+  // Igual que Remix con «Enable optimization» marcado (200 runs) y EVM cancun, así el
+  // gas medido aquí es el que se ve al desplegar. Sin optimizador el contrato pesa
+  // más de 24.576 bytes y ninguna red lo acepta (EIP-170).
   solidity: {
     version: '0.8.28',
-    settings: { evmVersion: 'cancun' },
+    settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 200 } },
   },
   paths: {
     tests: { mocha: 'tests/contracts' },
