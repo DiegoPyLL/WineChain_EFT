@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // Una sola entrada, index.html, que hace de plantilla para todas las páginas.
 // No hay enrutador en el navegador: el prerender (scripts/generar-sitio.mjs)
@@ -16,8 +16,12 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.{js,jsx,mjs}'],
+    // Las pruebas del contrato las corre Hardhat (hardhat.config.js), no Vitest.
+    exclude: [...configDefaults.exclude, 'tests/contracts/**'],
     coverage: {
       provider: 'v8',
+      // coverage/ es de Hardhat (lcov.info y html/ del contrato): el sitio va aparte.
+      reportsDirectory: 'coverage/sitio',
       include: ['src/**/*.{js,jsx}', 'scripts/**/*.mjs'],
       // prerender.mjs es solo el punto de entrada de generar-sitio.mjs, sin lógica.
       exclude: ['scripts/prerender.mjs'],

@@ -16,6 +16,9 @@ node_modules/
 .pnpm-store/
 
 # Build y caché
+artifacts/
+cache/
+types/
 dist/
 .prerender/
 build/

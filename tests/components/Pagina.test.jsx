@@ -29,7 +29,11 @@ describe('Pagina', () => {
   })
 
   it('termina con el pie, con el año actual y el nombre del sitio', () => {
-    expect(renderToStaticMarkup(<Pagina />)).toContain(`<footer class="pie">© 2031 ${SITIO.nombre}</footer>`)
+    expect(renderToStaticMarkup(<Pagina />)).toContain(`<footer class="pie"><p>© 2031 ${SITIO.nombre}</p>`)
+  })
+
+  it('aclara en el pie que es un proyecto académico sobre un caso de estudio', () => {
+    expect(html).toMatch(/<footer class="pie">.*Proyecto académico de Fundamentos de Blockchain \(BCY0010\).*caso de estudio\.<\/p><\/footer>$/)
   })
 
   it('tiene un solo main y un solo pie', () => {
