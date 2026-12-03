@@ -33,7 +33,7 @@ Pagamos con **push y respaldo pull**:
 - `_pagar` envía el monto con `call` y un máximo de 50.000 de gas.
 - Si el envío falla, el monto queda en `pendientes[destinatario]`, se emite `PagoPendiente` y el lote igual cambia de estado.
 - El destinatario lo cobra después con `retirar()`.
-- Todas las funciones que escriben llevan `nonReentrant` y siguen el orden comprobar, actualizar y transferir.
+- Todas las funciones siguen el orden comprobar, actualizar y transferir, y las cuatro que envían ETH llevan además `nonReentrant`.
 
 ## Alternativas descartadas
 
@@ -51,11 +51,11 @@ Pagamos con **push y respaldo pull**:
 - En el caso normal el pago llega solo, en la misma transacción que entrega o reembolsa.
 - Ningún destinatario puede bloquear un lote.
 - La reentrada está bloqueada, y hay pruebas con un contrato que lo intenta.
+- Nadie puede forzar un pago a `pendientes` enviando poco gas. Por la regla 63/64 de EIP-150, si al pago le falta gas, al contrato le queda menos de 1/64, que no alcanza para guardar el monto, y toda la transacción revierte.
 
 **En contra:**
 
 - Una wallet de contrato que necesite más de 50.000 de gas para recibir debe cobrar con `retirar()`.
-- Quien llama `reclamarTimeout` puede enviar poco gas a propósito para que el pago a una wallet de contrato falle y quede en `pendientes`. El dinero no se pierde, pero el destinatario tiene que hacer una transacción más.
 - Más código y más estado: `pendientes`, `retirar` y dos eventos.
 
 **Coste de revertir:** medio. Cambiar el modelo de pagos cambia la interfaz del contrato: hay que desplegar de nuevo y ajustar la DApp.

@@ -14,9 +14,9 @@ Cómo funciona el contrato: [architecture/contrato-winechain.md](../architecture
 1. **Crear el archivo:** en el explorador de archivos de Remix, crea `contracts/WineChain.sol` y pega el contenido de [contracts/WineChain.sol](../../contracts/WineChain.sol). Los imports de OpenZeppelin se descargan solos.
 2. **Ajustar el compilador:** en *Solidity Compiler*:
    - *Compiler*: `0.8.28`.
-   - En *Advanced Configurations*, marca **Enable optimization** con `200` runs y deja *EVM Version* en `cancun` (o en *default*, que en 0.8.28 es `cancun`).
+   - *Advanced Configurations* queda como viene: **Enable optimization** sin marcar y *EVM Version* en *default*, que en 0.8.28 es `cancun`.
 
-   **El optimizador es obligatorio.** Sin él, el contrato pesa 28.918 bytes y ninguna red lo acepta, porque el límite es de 24.576 (EIP-170). Remix avisa con *"Contract code size is 28918 bytes and exceeds 24576 bytes"*. Con el optimizador pesa 15.510 bytes.
+   Así el contrato pesa 22.393 bytes, bajo el límite de 24.576 que acepta cualquier red (EIP-170).
 3. **Compilar:** presiona *Compile WineChain.sol*. Debe aparecer un ✓ verde en el ícono.
 
 Son los mismos ajustes de [hardhat.config.js](../../hardhat.config.js), así que el gas que muestra Remix es el de la tabla de costos. Las pruebas usan OpenZeppelin 5.6.1; Remix descarga la última versión 5.x, lo que puede mover el gas en unas decenas.
@@ -135,8 +135,8 @@ Por ejemplo:
 ```
 
 - `verificarBotella` con la misma línea devuelve `autentica: true` y `vendida: false` antes de la venta, y `true, true` después.
-- La misma llamada a `marcarVendida` por segunda vez revierte con *"Botella ya vendida"*: así se detecta una botella clonada.
-- `verificarCertificado(1, 0x653b…525e)` (el hash completo) devuelve `true`; con el hash de `Lote: 100 Cabernet 2024`, `0xc428bf80f105af1aab37999462f60273f49eaafd202d052308713dd91143e772`, devuelve `false`.
+- La misma llamada a `marcarVendida` por segunda vez revierte con `BotellaYaVendida`: así se detecta una botella clonada.
+- `lote(1)` muestra `hashCertificado` = `0x653b…525e`, el SHA-256 de `Lote: 100 Cabernet 2023`. Un certificado alterado no coincide: el de `Lote: 100 Cabernet 2024` da `0xc428bf80f105af1aab37999462f60273f49eaafd202d052308713dd91143e772`.
 
 Los seriales, la raíz y las pruebas salen de `StandardMerkleTree` de `@openzeppelin/merkle-tree`, igual que en la DApp y en las pruebas, que los verifican contra el contrato.
 
@@ -156,26 +156,27 @@ El historial completo (cada firma, lectura, custodia y venta) queda en los event
 
 ## 4. Probar las reglas
 
-Cada prueba parte del estado que indica. Para crear lotes nuevos usa la línea de `crearLote` con otro código (`GR2023B`, `GR2023C`…), porque un código no se repite. El motivo del rechazo aparece en la terminal (*Reason provided by the contract*).
+Cada prueba parte del estado que indica. Para crear lotes nuevos usa la línea de `crearLote` con otro código (`GR2023B`, `GR2023C`…), porque un código no se repite. El rechazo aparece en la terminal como *Error provided by the contract*, con el nombre del error y sus parámetros. Qué significa cada uno: [contrato-winechain.md](../architecture/contrato-winechain.md) § 2.
 
 | Prueba | Cómo | Resultado |
 |--------|------|-----------|
-| Crear sin ser viña | Account 3 llama `crearLote` | *"Solo una vina crea lotes"* |
-| Repetir el código | Account 2 crea otra vez `GR2023A` | *"Codigo ya usado"* |
-| Código inválido | `crearLote` con `"gr2023a"` | *"Codigo invalido"* |
-| Firmar sin ser parte | Account 6 llama `firmar` | *"No participas en este lote"* |
-| Firmar dos veces | Account 3 firma de nuevo | *"Ya firmaste"* |
-| Depositar otro monto | Account 5 firma con *Value* `2 finney` | *"Debes depositar el precio exacto"* |
-| Recibir sin oferta | Con el lote en ruta, Account 3 recibe antes de que la viña lo ofrezca | *"Falta que el custodio entregue"* |
-| Ofrecer sin tener el lote | Con el lote en ruta, Account 3 llama `entregarCustodia` | *"No tienes la custodia"* |
-| Recibir fuera de orden | La viña ofreció el lote y Account 4 lo recibe | *"No eres el siguiente custodio"* |
-| Participante dado de baja | Account 1 registra a Account 3 con rol `0` y Account 3 firma o recibe | *"Tu rol fue revocado"* |
-| Lectura falsa | Account 3 llama `registrarTemperatura` | *"Solo el oraculo registra temperaturas"* |
+| Crear sin ser viña | Account 3 llama `crearLote` | `RolIncorrecto`: Account 3 no tiene el rol `1` |
+| Repetir el código | Account 2 crea otra vez `GR2023A` | `CodigoUsado` |
+| Código inválido | `crearLote` con `"gr2023a"` | `CodigoInvalido` |
+| Firmar sin ser parte | Account 6 llama `firmar` | `NoTeCorresponde` |
+| Firmar dos veces | Account 3 firma de nuevo | `YaFirmaste` |
+| Depositar otro monto | Account 5 firma con *Value* `2 finney` | `MontoIncorrecto`, con `esperado` = `1000000000000000` |
+| Recibir sin oferta | Con el lote en ruta, Account 3 recibe antes de que la viña lo ofrezca | `TraspasoNoOfrecido` |
+| Ofrecer sin tener el lote | Con el lote en ruta, Account 3 llama `entregarCustodia` | `NoTeCorresponde` |
+| Recibir fuera de orden | La viña ofreció el lote y Account 4 lo recibe | `NoTeCorresponde` |
+| Participante dado de baja | Account 1 registra a Account 3 con rol `0` y Account 3 firma o recibe | `RolIncorrecto`: Account 3 ya no tiene el rol `2` |
+| Lectura falsa | Account 3 llama `registrarTemperatura` | `RolIncorrecto`: Account 3 no tiene el rol `5` |
 | Falla térmica | Con un lote en ruta, Account 6 registra `170` | `FallaTermica`, `estado` = `3`, `responsableFalla` = custodio y Account 5 recupera el depósito |
-| Vender sin entregar | Account 5 llama `marcarVendida` con el lote en ruta | *"El lote no fue entregado"* |
-| Serial falso | `marcarVendida(1, "GR2023A-00005", <prueba de la 00001>)` | *"La botella no pertenece al lote"* |
-| Sacar el NFT de la cadena | Account 2 llama `transferFrom(Account 2, Account 6, 1)` | *"El lote solo cambia de manos por custodia"* |
-| Reclamar antes de tiempo | `reclamarTimeout` con el plazo vigente | *"El plazo sigue vigente"* |
+| Vender sin entregar | Account 5 llama `marcarVendida` con el lote en ruta | `EstadoIncorrecto`, con `actual` = `1` (en ruta) |
+| Serial falso | `marcarVendida(1, "GR2023A-00005", <prueba de la 00001>)` | `BotellaAjena` |
+| Sacar el NFT de la cadena | Account 2 llama `transferFrom(Account 2, Account 6, 1)` | `NoTransferible` |
+| Autorizar a otro a moverlo | Account 2 llama `approve(Account 6, 1)` | `NoTransferible` |
+| Reclamar antes de tiempo | `reclamarTimeout` con el plazo vigente | `PlazoVigente` |
 
 **Timeouts.** Despliega otro contrato con plazos cortos, `60, 180` (1 minuto para firmar y 3 para entregar, que alcanzan para varios traspasos), y registra de nuevo a los participantes. Remix VM usa la hora real, así que hay que esperar a que venza el plazo antes de llamar `reclamarTimeout`, que puede llamar cualquier cuenta:
 
@@ -202,11 +203,11 @@ Es lo mismo que en Remix VM, pero en una red pública: cada transacción la firm
    - [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de): se «mina» en el navegador unos minutos y no pide cuenta.
 4. **Repartir:** desde la cuenta del consorcio, envía una parte a cada cuenta. El distribuidor necesita además el precio de cada lote.
 
-**¿Cuánto se necesita?** Con el gas cerca de 1 gwei, el despliegue cuesta ≈ 0,0035 ETH y cada lote completo ≈ 0,0009 ETH entre todos. Con 0,03 ETH en total sobra. Los depósitos no se pierden: el precio vuelve a una de tus cuentas.
+**¿Cuánto se necesita?** Con el gas cerca de 1 gwei, el despliegue cuesta ≈ 0,005 ETH y cada lote completo ≈ 0,0009 ETH entre todos. Con 0,03 ETH en total sobra. Los depósitos no se pierden: el precio vuelve a una de tus cuentas.
 
 ### 5.2 Desplegar
 
-1. Compila como en el paso 1, **con el optimizador**.
+1. Compila como en el paso 1.
 2. En *Environment*, elige **Injected Provider – MetaMask** y acepta la conexión. *Account* debe mostrar la cuenta del consorcio y la red debe ser Sepolia (`11155111`).
 3. Escribe los plazos `1800, 3600` (30 minutos para firmar y 1 hora para entregar). Si en la demo quieres mostrar un timeout, despliega aparte con `120, 120`.
 4. Deja *Value* en `0`, presiona **Deploy** y confirma en MetaMask.
@@ -214,7 +215,7 @@ Es lo mismo que en Remix VM, pero en una red pública: cada transacción la firm
 
 ### 5.3 Verificar el código
 
-En el *Plugin Manager* de Remix, activa **Contract Verification**. Elige Sepolia, pega la dirección y los argumentos del constructor (los plazos que usaste) y verifica en Etherscan. Etherscan pide una [API key gratuita](https://etherscan.io/myapikey). Los ajustes del compilador deben ser los mismos del despliegue, con el optimizador en 200 runs.
+En el *Plugin Manager* de Remix, activa **Contract Verification**. Elige Sepolia, pega la dirección y los argumentos del constructor (los plazos que usaste) y verifica en Etherscan. Etherscan pide una [API key gratuita](https://etherscan.io/myapikey). Los ajustes del compilador deben ser los mismos del despliegue: 0.8.28 y sin optimizador.
 
 Con el código verificado, cualquiera puede leer en Etherscan el contrato que guarda los depósitos y llamar sus consultas desde la pestaña *Read Contract*.
 
@@ -228,7 +229,7 @@ Usa los datos del paso 3 cambiando las direcciones por las de MetaMask. La raíz
 
 1. **Un lote que llega bien:** `GR2023A`, las cuatro firmas (el distribuidor con *Value* `1 finney`), dos lecturas en rango y los tres traspasos, cada uno con `entregarCustodia` y `recibirCustodia`. La viña recibe el pago.
 2. **Un lote con falla térmica:** `GR2023B`, las cuatro firmas, un traspaso y una lectura de `170`. El distribuidor recupera el depósito y el custodio queda como responsable.
-3. **Una venta doble rechazada:** en el lote `GR2023A`, `marcarVendida` con `GR2023A-00001` dos veces. La segunda revierte con *"Botella ya vendida"*. Remix avisa antes de enviarla que va a fallar: para que la transacción fallida quede en Etherscan, envíala igual.
+3. **Una venta doble rechazada:** en el lote `GR2023A`, `marcarVendida` con `GR2023A-00001` dos veces. La segunda revierte con `BotellaYaVendida`. Remix avisa antes de enviarla que va a fallar: para que la transacción fallida quede en Etherscan, envíala igual.
 
 Cada transacción en Sepolia tarda unos 12 segundos en confirmarse. Espera la confirmación antes de la siguiente.
 
@@ -250,7 +251,7 @@ Completa la tabla de abajo y comenta la dirección y el bloque en el issue #1, p
 
 ## 6. Capturas para el informe
 
-- [ ] Remix con el contrato compilado (✓), el optimizador activado y el despliegue en Sepolia con la dirección.
+- [ ] Remix con el contrato compilado (✓) y el despliegue en Sepolia con la dirección.
 - [ ] La transacción de despliegue en Sepolia Etherscan.
 - [ ] La pestaña *Contract* de Etherscan con el código verificado (✓).
 - [ ] Una firma en MetaMask (la ventana de confirmación) y su transacción `firmar` en Etherscan.
@@ -259,8 +260,8 @@ Completa la tabla de abajo y comenta la dirección y el bloque en el issue #1, p
 - [ ] La pestaña *Token Transfers* con el NFT avanzando por la cadena (custodia).
 - [ ] La pestaña *Internal Txns* con el pago a la viña (pago automático).
 - [ ] La falla térmica: el evento `FallaTermica` y el reembolso al distribuidor.
-- [ ] La venta doble rechazada con *"Botella ya vendida"* (doble gasto).
-- [ ] Las pruebas del paso 4 en Remix VM, con el mensaje de rechazo en la terminal.
+- [ ] La venta doble rechazada con `BotellaYaVendida` (doble gasto).
+- [ ] Las pruebas del paso 4 en Remix VM, con el error en la terminal.
 
 ---
 
@@ -268,21 +269,18 @@ Completa la tabla de abajo y comenta la dirección y el bloque en el issue #1, p
 
 | Problema | Solución |
 |----------|----------|
-| *"Contract code size is … bytes and exceeds 24576 bytes"* | Falta marcar **Enable optimization** (paso 1) |
 | *"invalid BytesLike value"* o *"invalid address"* | Un hash o una dirección quedaron incompletos. Un `bytes32` es `0x` seguido de 64 caracteres; una dirección, de 40 |
 | Un `bytes32[]` no se acepta | La prueba va entre corchetes y cada hash entre comillas: `["0x…","0x…"]` |
-| *"Solo una vina crea lotes"* | La cuenta elegida no es la viña, o el consorcio no la registró con el rol `1` |
-| *"Transportista no registrado"* (o aduana, o distribuidor) | Falta registrar esa cuenta o se registró con otro rol |
-| *"Fecha de embotellado invalida"* | La fecha es `0` o está en el futuro |
-| *"Debes depositar el precio exacto"* | El distribuidor puso otro monto u otra unidad (`ether` en vez de `finney`) |
-| *"Solo el distribuidor deposita"* | Quedó *Value* distinto de `0` en otra cuenta |
-| *"Plazo de firmas vencido"* o *"Plazo de entrega vencido"* | Pasó el plazo: llama `reclamarTimeout` y crea otro lote |
-| *"Falta que el custodio entregue"* | Quien tiene el lote todavía no lo ofrece: primero `entregarCustodia` desde su cuenta |
-| *"No tienes la custodia"* | La cuenta elegida no es la que tiene el lote: revisa `ownerOf(id)` |
-| *"Tu rol fue revocado"* | El consorcio dio de baja a esa cuenta o le cambió el rol |
-| *"Plazo maximo: 365 dias"* | Un plazo del constructor pasa de 31.536.000 segundos |
-| *"La botella no pertenece al lote"* | El serial y la prueba no corresponden, o la raíz del lote es otra |
-| Remix avisa que la estimación de gas falló | La transacción va a revertir: lee el motivo y presiona *Cancel*, salvo que quieras dejarla en Etherscan |
+| `RolIncorrecto` | La `cuenta` del error no tiene el rol `esperado`: el consorcio no la registró, la registró con otro rol o la dio de baja. Revisa `rolDe` |
+| `NoTeCorresponde` | La cuenta elegida no ocupa el puesto que pide la acción: ofrece quien tiene el lote (`ownerOf(id)`), recibe el siguiente de la cadena y vende el distribuidor del lote |
+| `EstadoIncorrecto` | La acción no corresponde a la fase del lote. `actual` es la fase, como en `lote(id).estado` |
+| `MontoIncorrecto` | El *Value* no es el `esperado`: el distribuidor deposita el precio exacto, cuidando la unidad (`finney` y no `ether`), y los demás firman con `0` |
+| `FechaInvalida` | La fecha de embotellado es `0` o está en el futuro |
+| `PlazoVencido` | Pasó el plazo: llama `reclamarTimeout` y crea otro lote |
+| `TraspasoNoOfrecido` | Quien tiene el lote todavía no lo ofrece: primero `entregarCustodia` desde su cuenta |
+| `PlazoInvalido` | Un plazo del constructor está fuera de 60 a 31.536.000 segundos (365 días) |
+| `BotellaAjena` | El serial y la prueba no corresponden, o la raíz del lote es otra |
+| Remix avisa que la estimación de gas falló | La transacción va a revertir: lee el error y presiona *Cancel*, salvo que quieras dejarla en Etherscan |
 | Remix VM: desaparecieron el contrato y los saldos | Se recargó la página o se presionó *Reset*: Remix VM parte de cero y hay que desplegar de nuevo |
 | Sepolia: Remix no muestra la cuenta de MetaMask | Elige *Injected Provider – MetaMask*, acepta la conexión y revisa que MetaMask esté en Sepolia |
 | Sepolia: falta ETH para el gas | Pide más en un faucet (paso 5.1) |

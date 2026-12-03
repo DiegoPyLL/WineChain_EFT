@@ -25,7 +25,7 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 - Lo paga **quien envía la transacción**, no el contrato. Una transacción que revierte también cobra el gas consumido hasta el error.
 - Las consultas (`view`) no gastan gas si se llaman desde fuera.
 
-**En WineChain:** desplegar cuesta 3.509.539 de gas y un lote completo unos 900.000 entre los cuatro participantes, ≈ 0,0009 ETH a 1 gwei. Escribir en storage es lo más caro: por eso `crearLote` (≈ 370.000) cuesta más que una firma (≈ 43.000).
+**En WineChain:** desplegar cuesta 4.961.898 de gas y un lote completo 896.279 entre los cuatro participantes, ≈ 0,0009 ETH a 1 gwei. Escribir en storage es lo más caro: por eso `crearLote` (≈ 371.000) cuesta más que una firma (≈ 42.000).
 
 ### 3. ¿Qué diferencia hay entre llave privada, llave pública y dirección?
 
@@ -84,25 +84,25 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 - **ERC-20** es fungible: cada unidad vale lo mismo que otra. Sirve para dinero o puntos.
 - **ERC-721** es no fungible: cada token tiene un id único y un dueño (`ownerOf`). Un lote es único, con su código, cepa y certificado.
 - El dueño del NFT es **quien tiene la custodia física**: `recibirCustodia` lo mueve, y Etherscan muestra el recorrido en *Token Transfers*.
-- El contrato bloquea `transferFrom`: el NFT no se puede vender ni regalar fuera de la cadena de custodia.
+- El contrato bloquea `transferFrom`, `approve` y `setApprovalForAll`: el NFT no se puede vender, regalar ni ceder fuera de la cadena de custodia.
 
 ### 11. ¿Por qué no hicieron un NFT por botella?
 
 - 50.000 botellas serían 50.000 acuñaciones, unos 2.500 millones de gas por lote: decenas de bloques llenos y un costo absurdo.
-- Con un **árbol de Merkle**, el lote guarda una sola raíz de 32 bytes. Cada botella se prueba con 15 o 16 hashes, y vender una cuesta ≈ 73.000 de gas en un lote de 50.000, frente a ≈ 64.000 en uno de 4.
+- Con un **árbol de Merkle**, el lote guarda una sola raíz de 32 bytes. Cada botella se prueba con 15 o 16 hashes, y vender una cuesta ≈ 73.000 de gas en un lote de 50.000, frente a ≈ 63.000 en uno de 4.
 
 ### 12. ¿Qué es una DAO? ¿La usarían?
 
 - Una organización autónoma descentralizada decide con votos registrados en un contrato, normalmente con tokens de gobernanza, en vez de con una autoridad central.
-- **Hoy**, el consorcio es una sola wallet dueña del contrato (`Ownable`), que registra a los participantes. Es simple para la demo, pero es un punto de confianza.
-- **En producción**, el primer paso sería una multisig (por ejemplo, 3 de 5 empresas deben firmar). Después, una DAO del consorcio que vote el ingreso de nuevas viñas o distribuidores.
+- **Hoy**, el consorcio es la wallet que despliega el contrato y registra a los participantes. Queda fija en `consorcio`: no se puede traspasar ni renunciar por error. Es simple para la demo, pero es un punto de confianza.
+- **En producción**, el contrato se desplegaría desde una multisig (por ejemplo, 3 de 5 empresas deben firmar), que quedaría como `consorcio`. Más adelante, ese lugar lo puede ocupar el contrato de votación de una DAO del consorcio, que decida el ingreso de nuevas viñas o distribuidores.
 
 ### 13. ¿Cómo se audita el contrato?
 
 - **Código verificado en Etherscan:** cualquiera compara el código fuente con el que corre en la red.
 - **Eventos:** cada firma, lectura, custodia, pago y venta queda registrada con el id del lote.
-- **Pruebas:** 168 pruebas con el 100 % de cobertura, incluidos los ataques (reentrada, receptor que rechaza el pago, entradas hostiles).
-- **Bibliotecas auditadas:** ERC-721, `Ownable`, `ReentrancyGuard` y `MerkleProof` vienen de OpenZeppelin, en vez de escribirlas desde cero.
+- **Pruebas:** 169 pruebas con el 100 % de cobertura, incluidos los ataques (reentrada, receptor que rechaza el pago, entradas hostiles).
+- **Bibliotecas auditadas:** ERC-721, `ReentrancyGuard` y `MerkleProof` vienen de OpenZeppelin, en vez de escribirlas desde cero.
 - **Siguiente paso:** análisis estático con Slither y una auditoría externa antes de producción.
 
 ### 14. ¿Qué relación tiene WineChain con DeFi?
@@ -130,7 +130,7 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 - Un contrato malicioso recibe ETH y, antes de que termine la función que le paga, vuelve a llamarla para cobrar otra vez. Así se vació The DAO en 2016.
 - **Dos defensas en WineChain:**
   - El orden comprobar, actualizar y transferir: el saldo se pone en cero antes de enviar.
-  - `nonReentrant` de OpenZeppelin en todas las funciones que escriben.
+  - `nonReentrant` de OpenZeppelin en las cuatro funciones que envían ETH. Las demás no llaman a otros contratos.
 - Una prueba lo comprueba: el contrato malicioso intenta reentrar en `retirar` y el intento se bloquea.
 
 ### 17. ¿Qué pasa si quien debe recibir el pago es un contrato que rechaza el ETH?
@@ -162,15 +162,16 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 
 - No: el código desplegado es inmutable. Un error se corrige desplegando un contrato nuevo y apuntando la DApp a su dirección.
 - Existen proxies que permiten actualizar, pero agregan complejidad y un dueño que puede cambiar las reglas, lo que resta confianza. Para WineChain no se justifican.
-- Por eso se prueba todo antes: 168 pruebas, Remix VM y recién después Sepolia.
+- Por eso se prueba todo antes: 169 pruebas, Remix VM y recién después Sepolia.
 
 ### 22. ¿Cómo detecta el contrato una botella clonada?
 
 - Cada serial es una hoja del árbol de Merkle cuya raíz guardó la viña. Para vender, el distribuidor envía el serial y su prueba; el contrato recalcula la raíz y la compara.
-- La hoja vendida queda marcada. Si aparece una copia con el mismo serial, la segunda venta revierte con *"Botella ya vendida"*.
+- La hoja vendida queda marcada. Si aparece una copia con el mismo serial, la segunda venta revierte con `BotellaYaVendida`.
 - Es el **problema del doble gasto** aplicado a botellas: como una salida UTXO, cada serial se puede gastar una sola vez.
 
-### 23. ¿Por qué Solidity y por qué esos mensajes en los `require`?
+### 23. ¿Por qué Solidity y por qué errores personalizados en vez de mensajes?
 
 - Solidity es el lenguaje de la EVM, la máquina que ejecutan Ethereum, Sepolia y Besu: el mismo contrato corre en las tres.
-- Cada `require` explica en español por qué se rechaza una acción, y Remix y la DApp muestran ese mensaje. Los errores personalizados gastarían menos gas, pero con el optimizador el contrato cabe de sobra y la claridad pesa más en la demo.
+- Cada rechazo es un error con nombre en español (`RolIncorrecto`, `PlazoVencido`, `BotellaYaVendida`…). Algunos llevan datos: `RolIncorrecto` dice qué cuenta y qué rol faltaba. Remix y Etherscan los muestran decodificados, y la DApp los traduce a un mensaje.
+- En el bytecode, un error ocupa 4 bytes y un texto ocupa todo el mensaje. Con textos, el contrato pesaba 28.918 bytes y no cabía en el límite de 24.576 (EIP-170) sin optimizador. Con errores pesa 22.393, se despliega con los ajustes por defecto de Remix y cada rechazo gasta menos gas.
