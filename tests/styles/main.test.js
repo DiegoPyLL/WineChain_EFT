@@ -37,23 +37,55 @@ describe('contraste', () => {
   })
 })
 
+const TOKENS = [
+  'color-fondo',
+  'color-superficie',
+  'color-borde',
+  'color-texto',
+  'color-texto-secundario',
+  'color-principal',
+  'color-sobre-principal',
+  'color-acento',
+  'color-exito',
+  'color-advertencia',
+  'color-error',
+]
+const TEXTOS = [
+  'color-texto',
+  'color-texto-secundario',
+  'color-principal',
+  'color-acento',
+  'color-exito',
+  'color-advertencia',
+  'color-error',
+]
+const TEMAS = [
+  ['claro', base],
+  ['oscuro', oscuro],
+]
+
 describe('tokens de color', () => {
-  it.each([
-    ['claro', base],
-    ['oscuro', oscuro],
-  ])('en el tema %s son colores hexadecimales de seis cifras', (_tema, tokens) => {
-    for (const nombre of ['color-fondo', 'color-texto', 'color-texto-secundario', 'color-acento']) {
-      expect(tokens[nombre]).toMatch(/^#[0-9a-f]{6}$/)
+  it.each(TEMAS)('en el tema %s son colores hexadecimales de seis cifras', (_tema, tokens) => {
+    for (const nombre of TOKENS) {
+      expect(tokens[nombre], nombre).toMatch(/^#[0-9a-f]{6}$/)
     }
   })
 
-  it.each([
-    ['claro', base],
-    ['oscuro', oscuro],
-  ])('en el tema %s, texto, texto secundario y acento superan 4,5:1 sobre el fondo (AA)', (_tema, tokens) => {
-    for (const nombre of ['color-texto', 'color-texto-secundario', 'color-acento']) {
-      expect(contraste(tokens[nombre], tokens['color-fondo']), nombre).toBeGreaterThanOrEqual(4.5)
+  it.each(TEMAS)('en el tema %s, cada color de texto supera 4,5:1 sobre el fondo y sobre la superficie (AA)', (_tema, tokens) => {
+    for (const nombre of TEXTOS) {
+      for (const fondo of ['color-fondo', 'color-superficie']) {
+        expect(contraste(tokens[nombre], tokens[fondo]), `${nombre} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5)
+      }
     }
+  })
+
+  it.each(TEMAS)('en el tema %s, el texto de los botones supera 4,5:1 sobre el color principal', (_tema, tokens) => {
+    expect(contraste(tokens['color-sobre-principal'], tokens['color-principal'])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(TEMAS)('en el tema %s, el borde de los campos supera 3:1 sobre el fondo y la superficie (controles)', (_tema, tokens) => {
+    expect(contraste(tokens['color-borde'], tokens['color-fondo'])).toBeGreaterThanOrEqual(3)
+    expect(contraste(tokens['color-borde'], tokens['color-superficie'])).toBeGreaterThanOrEqual(3)
   })
 
   it('el tema oscuro es el mismo si lo elige el sistema o la persona', () => {
@@ -112,5 +144,91 @@ describe('accesibilidad y adaptación', () => {
 
   it('adapta la tipografía de los titulares con clamp', () => {
     expect(css).toMatch(/\.portada h1\s*\{[^}]*font-size:\s*clamp\(/)
+  })
+})
+
+/** El cuerpo de la primera regla cuyo selector contiene `selector`. */
+const reglaDe = (selector) => {
+  const inicio = css.indexOf(`${selector} {`) >= 0 ? css.indexOf(`${selector} {`) : css.indexOf(`${selector},`)
+  expect(inicio, selector).toBeGreaterThanOrEqual(0)
+  return css.slice(css.indexOf('{', inicio) + 1, css.indexOf('}', inicio))
+}
+
+describe('objetivos táctiles y campos', () => {
+  it('define el objetivo táctil en 44 px', () => {
+    expect(css.match(BASE)[1]).toMatch(/--tactil:\s*44px;/)
+  })
+
+  it.each(['.boton', '.navegacion a', '.wc-campo__input', '.marca'])('%s mide al menos el objetivo táctil', (selector) => {
+    expect(reglaDe(selector)).toMatch(/min-height:\s*var\(--tactil\)/)
+  })
+
+  it('los campos usan 16 px de letra, para que iOS no haga zoom', () => {
+    expect(reglaDe('.wc-campo__input')).toMatch(/font-size:\s*16px/)
+  })
+})
+
+describe('estados de los controles', () => {
+  it.each([
+    ['hover', /\.wc-boton:hover\s*\{/],
+    ['activo', /\.wc-boton:active\s*\{/],
+    ['deshabilitado', /\.wc-boton:disabled/],
+    ['secundario', /\.wc-boton--secundario\s*\{/],
+    ['hover del campo', /\.wc-campo__input:hover\s*\{/],
+    ['campo deshabilitado', /\.wc-campo__input:disabled\s*\{/],
+  ])('define el estado %s', (_estado, patron) => {
+    expect(css).toMatch(patron)
+  })
+
+  it('marca el campo con error con un borde del color de error, no solo con color de texto', () => {
+    expect(css).toMatch(/\.wc-campo__input\[aria-invalid='true'\]\s*\{[^}]*border:\s*2px solid var\(--color-error\)/)
+  })
+
+  it.each([
+    ['ok', 'color-exito'],
+    ['pendiente', 'color-advertencia'],
+    ['error', 'color-error'],
+  ])('pinta el resultado %s con su color de estado', (estado, token) => {
+    expect(css).toMatch(new RegExp(`\\[data-estado='${estado}'\\]\\s*\\{[^}]*var\\(--${token}\\)`))
+  })
+})
+
+describe('clases de la DApp', () => {
+  it.each([
+    'wc-dapp__cabecera',
+    'wc-dapp__subtitulo',
+    'wc-dapp__estado-red',
+    'wc-seccion',
+    'wc-barra-wallet',
+    'wc-formulario',
+    'wc-formulario__campos',
+    'wc-formulario__acciones',
+    'wc-formulario__resultado',
+    'wc-campo',
+    'wc-campo__etiqueta',
+    'wc-campo__input',
+    'wc-campo__error',
+    'wc-boton',
+    'wc-boton--secundario',
+    'wc-ayuda',
+    'wc-retiro',
+    'wc-detalle-lote',
+    'wc-preview-criptografica',
+  ])('tiene estilo para .%s', (clase) => {
+    expect(css).toMatch(new RegExp(`\\.${clase}[\\s,:{\\[]`))
+  })
+})
+
+describe('preferencias del sistema', () => {
+  it('reduce el movimiento si la persona lo pide', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*transition-duration:\s*0\.01ms/)
+  })
+
+  it('en contraste alto (forced-colors) los controles conservan su borde con colores del sistema', () => {
+    expect(css).toMatch(/@media \(forced-colors: active\)\s*\{[^@]*border:\s*2px solid ButtonText/)
+  })
+
+  it('las tablas se desplazan dentro de su contenedor y no desbordan la página', () => {
+    expect(reglaDe('.tabla')).toMatch(/overflow-x:\s*auto/)
   })
 })

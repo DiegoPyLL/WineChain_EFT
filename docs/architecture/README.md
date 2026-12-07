@@ -4,8 +4,8 @@ Cómo está construido el proyecto y por qué. Describe el estado actual, no el 
 
 | Documento | Contenido |
 | --- | --- |
-| [`decisions/`](decisions/) | ADRs: decisiones técnicas con su contexto y consecuencias |
+| [`contrato-winechain.md`](contrato-winechain.md) | El contrato: flujo del acuerdo, estructura, seguridad, pruebas y gas |
+| [`arquitectura-dapp.md`](arquitectura-dapp.md) | La DApp en `/dapp`: capas, módulos, wallet, red y verificaciones |
+| [`decisions/`](decisions/) | ADR: decisiones técnicas con su contexto y consecuencias |
 
-**Aquí van:** el stack y qué resuelve cada tecnología, la organización de carpetas del código y el modelo de datos con sus reglas de integridad.
-
-**Aquí no van:** las razones de una decisión pasada (eso es un ADR, no una edición de estos documentos) ni instrucciones de despliegue (`operations/`).
+**Aquí no van:** las razones de una decisión pasada (eso es un ADR, no una edición de estos documentos) ni el paso a paso del despliegue (`development/despliegue-remix.md`).

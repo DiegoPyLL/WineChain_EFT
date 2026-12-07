@@ -1,25 +1,7 @@
-# DESIGN — {{NOMBRE_PROYECTO}}
+# DESIGN — WineChain
 
-> **Documento de trabajo.** Se rellena con quien decide sobre el diseño. Las secciones marcadas `[x]` están cerradas y se pueden ejecutar sin volver a preguntar. Las `[~]` tienen propuesta escrita y esperan validación. Las `[ ]` no se han pensado todavía.
-> Este documento manda sobre el código: el diseño se ajusta a él, no al revés.
-
----
-
-## Cómo se usa este archivo
-
-Las líneas que empiezan con `Guía:` son instrucciones para quien rellena. Se borran cuando la sección queda cerrada. Si al final del proyecto queda alguna, es que esa sección nunca se decidió de verdad.
-
-| Marca | Significa |
-| --- | --- |
-| `[ ]` | **Pendiente.** Nadie lo ha pensado todavía. |
-| `[~]` | **En discusión.** Hay opciones sobre la mesa y no hay acuerdo. |
-| `[x]` | **Cerrado.** Hay una respuesta concreta que cualquiera puede ejecutar. |
-
-Una sección **no se cierra porque alguien tenga una opinión**: se cierra cuando la respuesta es lo bastante concreta como para que otra persona la ejecute. «Colores cálidos» no cierra nada. `#C4553A` sí.
-
-**Regla del desacuerdo:** si quienes deciden no coinciden, la sección se queda en `[~]` y la discrepancia se escribe en *Preguntas abiertas* con las dos posturas.
-
-**Orden sugerido:** las secciones 1 a 5 antes que las 6 a 9. La identidad visual decidida antes de saber qué dice la página produce una página bonita que no convierte.
+> Actualizado: 06-12-2026
+> **Documento de trabajo.** `[x]` cerrado, `[~]` propuesta que espera validación del equipo, `[ ]` pendiente. Este documento manda sobre el código: el diseño se ajusta a él, no al revés.
 
 ---
 
@@ -27,172 +9,89 @@ Una sección **no se cierra porque alguien tenga una opinión**: se cierra cuand
 
 | Campo | Valor |
 | --- | --- |
-| Proyecto | `[ ]` |
-| Repositorio | `[ ]` |
-| Dominio previsto | `[ ]` *(confirmar si ya está registrado)* |
-| Personas que deciden | `[ ]` |
-| Fecha de inicio | `[ ]` |
-| Fecha objetivo de publicación | `[ ]` |
-| Última actualización | `[ ]` |
+| Proyecto | WineChain — EFT de Fundamentos de Blockchain (BCY0010), Duoc UC |
+| Repositorio | `WineChain_EFT` · rama del diseño: `lote-3/sitio-eft` |
+| Dominio previsto | `winechain-eft.pages.dev` |
+| Personas que deciden | Diego Peña y Lillo, Benjamín Mora y Harol Sarmiento |
+| Fecha objetivo | La entrega de la EFT (semanas 17–18) |
+| Última actualización | 06-12-2026 |
 
 ---
 
-## 1. Qué es y qué tiene que pasar `[ ]`
+## 1. Qué es y qué tiene que pasar `[x]`
 
-**Qué es esta página, en una frase:** `[ ]`
+**Qué es, en una frase:** la portada y la DApp de un acuerdo en blockchain que registra la cadena de frío y el origen de cada botella de vino exportada.
 
-**Para qué existe:** `[ ]`
+**Para qué existe:** para que el docente entienda el caso y la solución en un minuto, y luego la pruebe en `/dapp` con una wallet.
 
-**Qué tiene que pasar cuando alguien llega:** `[ ]`
+**Qué tiene que pasar cuando alguien llega:** lee el problema (USD 2,5 M y botellas clonadas), entiende que cuatro partes comparten un registro, y abre la DApp.
 
-**Consecuencia sobre la prioridad de SEO:** `[ ]`
-
----
-
-## 2. A quién le hablamos `[ ]`
-
-**Personas:** `[ ]`
-
-**Qué saben ya cuando llegan:** `[ ]`
-
-**Qué buscan y con qué palabras:** `[ ]`
-
-**Dispositivo y contexto de uso:** `[ ]`
+**Consecuencia sobre la prioridad de SEO:** el sitio es académico, pero la doctrina del repositorio pide 100 en Lighthouse. La portada va prerenderizada y sin JavaScript; solo `/dapp` carga código.
 
 ---
 
-## 3. La promesa y la prueba `[ ]`
+## 2. A quién le hablamos `[x]`
 
-**Promesa en una frase:** `[ ]`
+**Personas:** el docente que evalúa (lee todo, con criterio técnico), los compañeros de curso y, dentro del caso, los cuatro participantes del acuerdo.
 
-**Prueba que la sostiene:** `[ ]`
+**Qué saben ya cuando llegan:** qué es una blockchain, un hash y una wallet. No conocen el caso ni el contrato.
 
-**Lo que no prometemos:** `[ ]`
+**Qué buscan:** ver que la solución resuelve las dos fallas del caso y que el contrato funciona.
 
----
-
-## 4. Arquitectura de la página `[ ]`
-
-Orden de las secciones, de arriba abajo, y el objetivo de cada una.
-
-| # | Sección | Objetivo | Contenido | Estado |
-| --- | --- | --- | --- | --- |
-| 1 | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+**Dispositivo y contexto de uso:** un computador en la defensa, proyectado; el teléfono para revisar después. Los dos temas, claro y oscuro.
 
 ---
 
-## 5. Voz y copy `[ ]`
+## 3. La promesa y la prueba `[x]`
 
-**Tono:** `[ ]`
+**Promesa en una frase:** lo que sale de la viña es lo que llega a la mesa.
 
-**Tratamiento (tú, usted):** `[ ]`
+**Prueba que la sostiene:** el contrato desplegado en Sepolia, las cuatro firmas, las lecturas de temperatura y la prueba de Merkle de cada botella, verificables en Etherscan.
 
-**Palabras que usamos y palabras que evitamos:** `[ ]`
-
-**Titulares de referencia:** `[ ]`
+**Lo que no prometemos:** que la blockchain evite una falla de refrigeración, ni que el sensor mida bien. Prometemos que la evidencia no se puede alterar después y que queda claro quién tenía el lote.
 
 ---
 
-## 6. Identidad visual `[ ]`
+## 4. Arquitectura de la página `[x]`
 
-### Color `[ ]`
-
-| Rol | HEX | Uso |
-| --- | --- | --- |
-| Principal | `[ ]` | `[ ]` |
-| Acento | `[ ]` | `[ ]` |
-| Texto | `[ ]` | `[ ]` |
-| Fondo | `[ ]` | `[ ]` |
-
-**Contraste verificado:** `[ ]`
-
-### Tipografía `[ ]`
-
-| Uso | Familia | Pesos | Fuente |
+| # | Sección | Objetivo | Contenido |
 | --- | --- | --- | --- |
-| Títulos | `[ ]` | `[ ]` | `[ ]` |
-| Texto | `[ ]` | `[ ]` | `[ ]` |
-
-### Espaciado y forma `[ ]`
-
-**Escala de espacios:** `[ ]`
-
-**Radios y sombras:** `[ ]`
-
-### Imagen y gráfica `[ ]`
-
-**Estilo de imagen:** `[ ]`
-
-**Formatos y tamaños máximos:** `[ ]`
+| 1 | Portada | Decir qué es y llevar a la DApp | h1, una frase, «Abrir la DApp» y «Ver cómo funciona» |
+| 2 | `#problema` | Que se entienda el costo de no tener una sola versión | Cifras del caso y sus dos fallas |
+| 3 | `#recorrido` | Justificar la red P2P (IE3) | Nodos, base central frente a registro compartido, elección CP del teorema CAP, Sepolia y Besu |
+| 4 | `#acuerdo` | Mostrar lo que pide la pauta para la app | Participantes, términos, funciones, estado, firma y el recorrido del lote |
+| 5 | `#seguridad` | Criptografía (IE2, IE4) y normativa (IE11) | SHA-256, ECDSA, Merkle, doble gasto, Ley 21.719 y Ley 21.663 |
+| — | `/dapp` | Operar y verificar | La DApp del Lote 2 con los estilos de este sistema |
 
 ---
 
-## 7. Componentes `[ ]`
+## 5. Voz y copy `[x]`
 
-| Componente | Variantes | Estados (foco, error, deshabilitado) | Estado |
-| --- | --- | --- | --- |
-| Botón | `[ ]` | `[ ]` | `[ ]` |
-| Formulario | `[ ]` | `[ ]` | `[ ]` |
+**Tono:** claro y concreto, sin jerga cuando hay una palabra común. Cada afirmación técnica dice qué resuelve del caso.
 
----
+**Tratamiento:** impersonal o «tú» en la DApp; el equipo habla en primera persona plural («elegimos»).
 
-## 8. Responsive, accesibilidad y rendimiento `[ ]`
+**Palabras que usamos:** lote, botella, custodia, firma, cadena de frío, registro compartido. **Evitamos:** «revolucionario», «100 % seguro», «inmutable» sin explicar por qué.
 
-**Breakpoints:** `[ ]`
-
-**Accesibilidad:** nivel objetivo, navegación por teclado, textos alternativos. `[ ]`
-
-**Presupuesto de rendimiento:** peso máximo de JavaScript, CSS, imágenes y fuentes. `[ ]`
+**Titulares de referencia:** «Un lote de USD 2,5 millones y nadie que responda» · «Cuatro firmas, un NFT y un pago en garantía».
 
 ---
 
-## 9. SEO y metadatos `[ ]`
+## 6. Identidad visual `[~]`
 
-**Título y descripción por página:** `[ ]`
+Se compararon tres opciones en [`bocetos.html`](bocetos.html). **Propuesta: B · Etiqueta**, la paleta burdeos con titulares en serif del sistema, que continúa la identidad del pitch de la EP1. Queda en `[~]` hasta que el equipo la confirme; cambiar a A o C es cambiar los tokens de `main.css`.
 
-**Imagen para compartir (1200 × 630):** `[ ]`
+| Opción | Qué la distingue |
+| --- | --- |
+| A · Bodega | Burdeos y azul frío, todo en sans del sistema |
+| **B · Etiqueta** | La paleta de A, con serif del sistema en los titulares |
+| C · Cadena de frío | Fondo frío, acento verde azulado, esquinas más rectas |
 
-**Datos estructurados:** `[ ]`
-
----
-
-## 10. Medición `[ ]`
-
-| Métrica | Objetivo | Plazo | Cómo se mide |
-| --- | --- | --- | --- |
-| `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+El detalle de color, tipografía y componentes está en [`design-system.md`](design-system.md).
 
 ---
 
-## 11. Alcance y restricciones `[ ]`
+## 7. Preguntas abiertas
 
-**Entra en la primera versión:** `[ ]`
-
-**Queda fuera explícitamente:** `[ ]`
-
-**Restricciones (legales, de marca, técnicas, de plazo):** `[ ]`
-
----
-
-## 12. Registro de decisiones
-
-| # | Fecha | Decisión | Motivo | Quién |
-| --- | --- | --- | --- | --- |
-| — | — | — | — | — |
-
----
-
-## 13. Preguntas abiertas
-
-| # | Pregunta | Posturas | Qué depende de ella |
-| --- | --- | --- | --- |
-| — | — | — | — |
-
----
-
-## Antes de dar el diseño por cerrado
-
-- [ ] Todas las secciones de la 1 a la 11 están en `[x]`, o su pendiente está en *Preguntas abiertas*.
-- [ ] No queda ninguna línea `Guía:` en el documento.
-- [ ] Cada color del sistema tiene contraste verificado para su uso.
-- [ ] Cada decisión de la sección 12 tiene fecha y quién la tomó.
+- ¿El equipo confirma la opción B?
+- ¿La DApp agrega un selector de tema? Hoy sigue al sistema; los tokens ya soportan `data-theme`.

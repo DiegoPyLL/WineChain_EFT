@@ -8,6 +8,9 @@ export const SECCIONES = [
   { id: 'seguridad', nombre: 'Seguridad' },
 ]
 
+/** La ruta de la DApp, a la que llevan la navegación y el llamado de la portada. */
+export const RUTA_DAPP = '/dapp'
+
 /** El símbolo de la marca: una copa sobre un bloque. Toma el color del texto que la rodea. */
 function Simbolo() {
   return (
@@ -37,6 +40,11 @@ export default function Pagina({ children }) {
                 <a href={`/#${id}`}>{nombre}</a>
               </li>
             ))}
+            <li>
+              <a className="navegacion__app" href={RUTA_DAPP}>
+                Abrir la DApp
+              </a>
+            </li>
           </ul>
         </nav>
       </header>

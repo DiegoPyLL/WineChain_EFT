@@ -1,308 +1,134 @@
-# {{NOMBRE_PROYECTO}}, Design System
+# WineChain, Design System
 
-> Plantilla. Reemplazar cada `{{PLACEHOLDER}}` con los valores reales del proyecto y borrar las secciones que no apliquen.
-> Las reglas sin placeholder son doctrina y se mantienen tal cual.
+> Actualizado: 06-12-2026 · Opción B (Etiqueta), propuesta en [`design-brief.md`](design-brief.md) § 6.
 
-## 1. Identidad de marca
-
-**Nombre:** {{NOMBRE_PROYECTO}}
-
-**Concepto:** {{ORIGEN_DEL_NOMBRE_Y_QUE_COMUNICA}}
-
-La marca debe transmitir: {{ATRIBUTO_1}}, {{ATRIBUTO_2}}, {{ATRIBUTO_3}}, {{ATRIBUTO_4}}.
-
-**Lo que la marca no es:** {{MALENTENDIDO_A_EVITAR}}. Definir esto importa tanto como definir lo que sí es.
-
-### Concepto central
-
-> {{TAGLINE}}
+La fuente de verdad en código es [`src/styles/main.css`](../../src/styles/main.css). Ninguna regla escribe un color a mano y una prueba lo verifica ([`tests/styles/main.test.js`](../../tests/styles/main.test.js)).
 
 ---
 
-## 2. Dirección visual
+## 1. Identidad
 
-La identidad visual debe combinar: **{{EJE_1}} + {{EJE_2}} + {{EJE_3}}**.
+**Nombre:** WineChain. **Concepto:** la viña y la cadena de bloques en una sola palabra.
 
-La interfaz debe ser limpia, moderna, clara, profesional, accesible, rápida de comprender y visualmente ordenada.
+La marca debe transmitir: **origen, cuidado, evidencia y frío controlado.** No es una cripto especulativa ni una startup de neón: es un registro serio para un producto de bodega.
 
-Evitar:
+> Lo que sale de la viña es lo que llega a la mesa.
 
-* Interfaces excesivamente corporativas
-* Gradientes exagerados
-* Exceso de efectos
-* Glassmorphism excesivo
-* Sombras demasiado fuertes
-* Colores saturados en grandes superficies
-* Interfaces que parezcan una herramienta de marketing genérica
+**Símbolo:** una copa sobre un bloque redondeado (`Simbolo` en `Pagina.jsx` y `public/favicon.svg`). Toma el color del texto que lo rodea.
 
 ---
 
-## 3. Paleta de colores
+## 2. Color
 
-Cada color de identidad se define con su rol, no solo con su valor. Un color sin regla de uso termina aplicándose en cualquier parte.
+El burdeos es el vino; el azul frío es la temperatura. El azul se usa **solo** para lo que habla del frío y del sensor (lecturas, el rango 12–16 °C, el antetítulo de sección) y para el foco.
 
-### Color principal
-
-**HEX:** `{{HEX_PRINCIPAL}}`
-
-Representa: {{QUE_REPRESENTA}}
-
-Uso: navbar, botones principales, títulos importantes, elementos de navegación.
-
-### Color secundario
-
-**HEX:** `{{HEX_SECUNDARIO}}`
-
-Uso: links, estados activos, botones secundarios, gráficos, elementos interactivos.
-
-No debe dominar toda la interfaz.
-
-### Color de acento
-
-**HEX:** `{{HEX_ACENTO}}`
-
-Uso: {{ELEMENTO_DISTINTIVO_DEL_PRODUCTO}}, badges, highlights, métricas destacadas.
-
-Reservado para lo que distingue al producto. No usarlo como color de todos los botones principales: si está en todas partes, deja de significar algo.
-
-### Colores de estado
-
-| Estado | HEX | Uso |
-| --- | --- | --- |
-| Éxito | `{{HEX_EXITO}}` | Confirmaciones, métricas positivas, incrementos |
-| Advertencia | `{{HEX_ADVERTENCIA}}` | Avisos que no bloquean |
-| Error | `{{HEX_ERROR}}` | Errores de validación, fallos, disminuciones |
-
----
-
-## 4. Colores neutros
-
-| Rol | HEX | Uso |
-| --- | --- | --- |
-| Background | `{{HEX_BACKGROUND}}` | Fondo principal de la aplicación |
-| Surface | `{{HEX_SURFACE}}` | Cards, modales, formularios, paneles |
-| Border | `{{HEX_BORDER}}` | Separadores, bordes, inputs |
-| Text Primary | `{{HEX_TEXT_PRIMARY}}` | Títulos y texto principal |
-| Text Secondary | `{{HEX_TEXT_SECONDARY}}` | Descripciones, información secundaria, labels |
-| Text Muted | `{{HEX_TEXT_MUTED}}` | Placeholders, información auxiliar, estados deshabilitados |
-
----
-
-## 5. Regla 60/30/10
-
-Distribución visual de la interfaz:
-
-* **60 %** neutros y fondo
-* **30 %** color principal
-* **10 %** acento y estados
-
-El acento se usa de forma estratégica. Una pantalla saturada del color distintivo deja de comunicar lo que ese color significa.
-
----
-
-## 6. Dark Mode
-
-Soporte obligatorio. Los colores de identidad se mantienen; se ajusta su luminosidad para conservar contraste.
-
-| Rol | HEX |
-| --- | --- |
-| Dark Background | `{{HEX_DARK_BACKGROUND}}` |
-| Dark Surface | `{{HEX_DARK_SURFACE}}` |
-| Dark Elevated | `{{HEX_DARK_ELEVATED}}` |
-| Dark Border | `{{HEX_DARK_BORDER}}` |
-| Dark Text Primary | `{{HEX_DARK_TEXT_PRIMARY}}` |
-| Dark Text Secondary | `{{HEX_DARK_TEXT_SECONDARY}}` |
-
-El modo oscuro se implementa con tokens redefinidos, nunca duplicando reglas de color por componente.
-
----
-
-## 7. Tipografía
-
-**Principal:** {{TIPOGRAFIA}} — por defecto, **Inter**: excelente legibilidad, buena representación numérica y amplio soporte.
-
-La fuente se sirve local y autoalojada, con `font-display: swap` y solo los pesos que se usan. Cada peso adicional es peso de descarga y riesgo de layout shift.
-
-### Pesos
-
-* **400** texto normal
-* **500** labels y navegación
-* **600** botones y elementos destacados
-* **700** títulos
-* **800** titulares de landing page
-
-Evitar demasiados pesos dentro de una misma pantalla.
-
----
-
-## 8. Jerarquía tipográfica
-
-| Nivel | Tamaño | Peso |
-| --- | --- | --- |
-| H1 | 48–64 px | 700/800 |
-| H2 | 32–40 px | 700 |
-| H3 | 24–28 px | 600/700 |
-| Body | 16 px | 400 |
-| Small | 14 px | 400/500 |
-| Caption | 12 px | 500 |
-
-H1 se reserva para landing pages. La interfaz prioriza la legibilidad por sobre la densidad.
-
-Los tamaños escalan por breakpoint (XL, L, M, S) sin provocar reflow ni desbordes.
-
----
-
-## 9. Espaciado, radios y elevación
-
-* **Escala de espaciado:** múltiplos de 4 px. Sin valores arbitrarios.
-* **Border radius:** {{RADIO}} px en botones e inputs, {{RADIO_CARD}} px en cards. Un solo criterio en todo el sistema.
-* **Sombras:** extremadamente sutiles. Los elementos no deben parecer flotantes.
-
----
-
-## 10. Logo
-
-Concepto: {{CONCEPTO_DEL_LOGO}}
-
-El símbolo debe funcionar de forma independiente del logotipo y ser legible en favicon, app icon, avatar, redes sociales y material impreso.
-
-Evitar logos excesivamente detallados: lo que no se lee a 16 px no sirve como favicon.
-
----
-
-## 11. Iconografía
-
-**Lucide Icons** por defecto: stroke uniforme, geometría simple, buena legibilidad.
-
-Los iconos complementan la información, no reemplazan etiquetas importantes. Un icono sin texto solo es aceptable cuando su significado es universal.
-
-Se importan individualmente, nunca la librería completa.
-
----
-
-## 12. Componentes
-
-### Botones
-
-| Variante | Background | Texto | Borde |
+| Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| Primary | `{{HEX_PRINCIPAL}}` | `{{HEX_SURFACE}}` | — |
-| Secondary | `{{HEX_SURFACE}}` | `{{HEX_PRINCIPAL}}` | `{{HEX_BORDER}}` |
-| Ghost | transparente | `{{HEX_PRINCIPAL}}` | — |
+| `--color-fondo` | `#fbf8f6` | `#161012` | Fondo de la página |
+| `--color-superficie` | `#ffffff` | `#221a1d` | Tarjetas, formularios, paneles |
+| `--color-borde` | `#8b7a80` | `#857279` | Bordes y separadores; también el borde de los campos |
+| `--color-texto` | `#1f1418` | `#f5edef` | Texto principal |
+| `--color-texto-secundario` | `#5b4a50` | `#cdbcc2` | Descripciones y ayudas |
+| `--color-principal` | `#7a1f3d` | `#f0a7bb` | Marca, botones, enlaces, cifras |
+| `--color-sobre-principal` | `#ffffff` | `#2b0b16` | Texto sobre el color principal |
+| `--color-acento` | `#0b5f7c` | `#7fd0ec` | Temperatura, antetítulos y foco |
+| `--color-exito` | `#1d6b3a` | `#86d9a0` | Wallet conectada, resultado correcto |
+| `--color-advertencia` | `#8a4f00` | `#f2c06b` | Transacción pendiente |
+| `--color-error` | `#b3261e` | `#ffa196` | Campo inválido, transacción revertida |
 
-Todos los estados están definidos: reposo, hover, activo, foco visible y deshabilitado. El foco visible nunca se elimina.
+**Contraste verificado** (WCAG 2.2, lo calcula la prueba en cada `pnpm test`):
 
-### Cards
+- Cada color de texto supera **4,5:1** sobre el fondo y sobre la superficie, en los dos temas. El menor es el texto secundario claro sobre el fondo, con 7,8:1.
+- El texto de los botones supera 4,5:1 sobre el principal (10,0:1 en claro y 9,4:1 en oscuro).
+- El borde supera **3:1** sobre el fondo y la superficie, como pide WCAG para los controles.
 
-Fondo `{{HEX_SURFACE}}`, borde `{{HEX_BORDER}}`, radio {{RADIO_CARD}} px, sombra sutil.
-
-### Formularios
-
-Todo input tiene label asociado. Los errores se comunican con texto, no solo con color.
+El tema oscuro redefine los mismos tokens y es idéntico si lo elige el sistema (`prefers-color-scheme`) o la persona (`data-theme='dark'`).
 
 ---
 
-## 13. Visualización de datos
+## 3. Tipografía
 
-El color debe tener significado. No usar múltiples colores arbitrarios.
+Solo fuentes del sistema: cero descargas y cero salto de maquetación.
 
-| Color | Significado |
+| Uso | Pila | Pesos |
+| --- | --- | --- |
+| Titulares (`h1`–`h4`, cifras, marca) | `ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif` | 700 |
+| Texto, botones y campos | `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif` | 400 y 600 |
+| Direcciones, hashes y lecturas | `ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace` | 400 |
+
+| Elemento | Tamaño |
 | --- | --- |
-| Principal / secundario | {{SIGNIFICADO}} |
-| Acento | {{SIGNIFICADO}} |
-| Éxito | Crecimiento, resultados positivos |
-| Error | Problemas, disminuciones |
-| Gris | Información secundaria |
-
-El usuario debe entender el estado en menos de 10 segundos. Mostrar primero los datos que permiten tomar decisiones, no todos los datos disponibles.
-
----
-
-## 14. Movimiento
-
-Las animaciones deben comunicar información, no decorar.
-
-* **Duración:** 150–300 ms; hasta 500 ms en transiciones importantes.
-* Animar solo `transform` y `opacity`: son las propiedades que no fuerzan reflow.
-* Respetar `prefers-reduced-motion`.
-* Ninguna animación puede provocar layout shift.
+| `h1` de portada | `clamp(2.1rem, 6vw, 3.6rem)`, interlínea 1,08 |
+| `h2` | `clamp(1.6rem, 4vw, 2.25rem)` |
+| `h3`, `h4` | 1,2 rem |
+| Texto | 1 rem, interlínea 1,6, máximo 65 caracteres por línea |
+| Antetítulo | 0,875 rem, mayúsculas, espaciado 0,08 em, color acento |
+| Campos | 16 px, para que iOS no haga zoom |
 
 ---
 
-## 15. Imágenes e ilustraciones
+## 4. Espaciado y forma
 
-{{QUE_DEBEN_REPRESENTAR_LAS_IMAGENES}}
-
-Evitar fotografía corporativa genérica de banco de imágenes. Las ilustraciones son minimalistas y coherentes con la paleta.
-
-**Requisitos técnicos, sin excepción:** formatos modernos (AVIF/WebP), dimensiones explícitas para evitar CLS, `loading="lazy"` salvo en el LCP, y texto alternativo descriptivo.
-
----
-
-## 16. Voz y contenido
-
-Principio: **el producto debe ser más fácil de usar que de explicar.**
-
-* Evitar lenguaje técnico y configuraciones innecesarias.
-* Explicar las métricas en lugar de asumir que se entienden.
-* Mostrar recomendaciones accionables.
-* Reducir la cantidad de pasos.
-
-Preferir el lenguaje del usuario al del sistema: no «Conversion Rate», sino «{{EQUIVALENTE_EN_LENGUAJE_DEL_USUARIO}}».
+- **Margen lateral:** `--espacio`, `clamp(1rem, 4vw, 2.5rem)`.
+- **Ancho máximo:** `--ancho`, 64 rem.
+- **Radio:** `--radio`, 10 px en botones, campos y tarjetas; 999 px solo en las píldoras de estado.
+- **Sin sombras:** la profundidad la da el borde. Funciona igual en contraste alto.
+- **Rejillas:** `repeat(auto-fit, minmax(min(100%, 15rem), 1fr))`, sin puntos de quiebre manuales.
 
 ---
 
-## 17. Landing page
+## 5. Componentes
 
-La landing vende el resultado, no las funcionalidades.
+### Botones (`.boton`, `.wc-boton`)
 
-El hero comunica de inmediato **qué es**, **para quién es** y **qué resultado produce**, con un CTA principal y uno secundario.
+| Variante | Fondo | Texto | Borde |
+| --- | --- | --- | --- |
+| Principal | `principal` | `sobre-principal` | `principal`, 2 px |
+| Secundario (`--secundario`) | transparente | `principal` | `principal`, 2 px |
 
-Estructura recomendada: Hero · Problema · Cómo funciona · {{SECCIONES_DE_VALOR}} · Resultados · CTA.
-
----
-
-## 18. Accesibilidad
-
-Requisito, no mejora opcional. El objetivo es 100 en Lighthouse Accessibility.
-
-* Contraste mínimo AA: 4.5:1 en texto normal, 3:1 en texto grande y elementos de interfaz.
-* El color nunca es el único portador de significado.
-* Todo elemento interactivo es alcanzable por teclado y tiene foco visible.
-* Jerarquía de encabezados correcta y sin saltos.
-* Objetivos táctiles de al menos 44 × 44 px.
-
----
-
-## 19. Personalidad visual
-
-**Debe sentirse:** {{ADJETIVO_1}}, {{ADJETIVO_2}}, {{ADJETIVO_3}}.
-
-**No debe sentirse:** infantil, corporativo, excesivamente técnico, agresivo, barato, genérico.
-
----
-
-## 20. Principio rector
-
-Toda decisión de diseño responde una pregunta:
-
-> ¿Esto ayuda a {{USUARIO}} a {{OBJETIVO_DEL_USUARIO}}?
-
-Si la respuesta es no, probablemente el elemento no necesita existir.
-
----
-
-## 21. Resumen de identidad
-
-| Campo | Valor |
+| Estado | Regla |
 | --- | --- |
-| Marca | {{NOMBRE_PROYECTO}} |
-| Categoría | {{CATEGORIA}} |
-| Promesa | {{PROMESA}} |
-| Personalidad | {{PERSONALIDAD}} |
-| Color principal | `{{HEX_PRINCIPAL}}` |
-| Color de acción | `{{HEX_SECUNDARIO}}` |
-| Color distintivo | `{{HEX_ACENTO}}` |
-| Tipografía | {{TIPOGRAFIA}} |
-| Iconografía | Lucide |
-| Tagline | {{TAGLINE}} |
+| Normal | Alto mínimo `--tactil` (44 px) |
+| Hover | `filter: brightness(1.12)` |
+| Foco | Contorno de 3 px en `acento`, separado 3 px |
+| Activo | Baja 1 px |
+| Deshabilitado | Opacidad 0,5 y cursor `not-allowed` |
+
+### Campos (`.wc-campo`)
+
+Etiqueta visible en 600; campo de 44 px de alto, 16 px de letra y borde `borde`. En hover el borde pasa a `texto-secundario`. Con error: `aria-invalid="true"`, borde de 2 px en `error` y el mensaje en texto debajo (`.wc-campo__error`, con `role="alert"`). Nunca solo color.
+
+### Tarjetas y cifras (`.tarjeta`, `.cifra`)
+
+Superficie, borde de 1 px y radio de 10 px. La cifra va en serif y `principal`; la de temperatura (`.cifra--frio`) en `acento`.
+
+### Resultados de la DApp (`.wc-formulario__resultado`)
+
+Franja izquierda de 4 px según `data-estado`: `ok` en éxito, `pendiente` en advertencia y `error` en error. Vacío, no ocupa espacio.
+
+### Barra de la wallet (`.wc-barra-wallet`)
+
+Franja izquierda en `borde` en modo espectador y en `exito` con la wallet conectada (`data-estado-wallet`).
+
+---
+
+## 6. Movimiento
+
+Solo transiciones de 0,1 a 0,15 s en hover y al presionar. Con `prefers-reduced-motion: reduce` desaparecen.
+
+---
+
+## 7. Accesibilidad
+
+- Foco siempre visible; salto al contenido como primer elemento.
+- Objetivos táctiles de 44 px: botones, enlaces de navegación, marca y campos.
+- Un solo `h1` por página y títulos sin saltar niveles (lo verifica la prueba de las páginas).
+- Las tablas llevan `caption` y encabezados con `scope`, y se desplazan dentro de su contenedor en pantallas angostas.
+- **Contraste alto (`forced-colors`):** botones, campos y resultados conservan su borde con los colores del sistema, y el símbolo se pinta con `CanvasText`.
+- Revisado en XL (1440), L (1024), M (768) y S (375), en los dos temas, sin desborde horizontal: Lighthouse da 100 en rendimiento, accesibilidad, buenas prácticas y SEO en la portada.
+
+---
+
+## 8. Principio rector
+
+> ¿Esto ayuda al docente a entender el caso y a probar el acuerdo?

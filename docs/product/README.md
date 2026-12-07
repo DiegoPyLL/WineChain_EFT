@@ -2,6 +2,9 @@
 
 Qué construimos, para quién y por qué. Documentos sin jerga técnica: deben entenderse sin abrir el código.
 
-**Aquí van:** la visión (problema, propuesta de valor, promesa en una frase), el alcance (qué entra en la primera versión y qué queda fuera explícitamente) y los usuarios (perfiles, contexto de uso, nivel técnico, dispositivos).
+| Documento | Contenido |
+| --- | --- |
+| [`vision.md`](vision.md) | El problema del caso, los usuarios, el alcance y lo que queda fuera |
+| [`eft/`](eft/) | La pauta, el caso, las entregas anteriores y el material del informe, el pitch y la defensa |
 
-**Aquí no van:** decisiones de stack (`architecture/`), copys finales de la interfaz (`design/`) ni métricas de rendimiento (`performance-seo/`).
+**Aquí no van:** decisiones de stack (`architecture/`) ni copys finales de la interfaz (`design/`).
