@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos de diseño — WineChain</title>
+<style>
+/* Tres opciones con los mismos tokens. Cada opción y cada tema solo redefinen variables. */
+.lienzo[data-opcion='a'], .lienzo[data-opcion='b'] {
+  --fondo: #fbf8f6; --superficie: #ffffff; --borde: #8b7a80; --texto: #1f1418; --texto-sec: #5b4a50;
+  --principal: #7a1f3d; --sobre-principal: #ffffff; --acento: #0b5f7c;
+  --exito: #1d6b3a; --advertencia: #8a4f00; --error: #b3261e;
+}
+.lienzo[data-opcion='a'][data-tema='oscuro'], .lienzo[data-opcion='b'][data-tema='oscuro'] {
+  --fondo: #161012; --superficie: #221a1d; --borde: #857279; --texto: #f5edef; --texto-sec: #cdbcc2;
+  --principal: #f0a7bb; --sobre-principal: #2b0b16; --acento: #7fd0ec;
+  --exito: #86d9a0; --advertencia: #f2c06b; --error: #ffa196;
+}
+.lienzo[data-opcion='c'] {
+  --fondo: #f5f7f8; --superficie: #ffffff; --borde: #7b858c; --texto: #14191c; --texto-sec: #4a555c;
+  --principal: #5c1530; --sobre-principal: #ffffff; --acento: #006a70;
+  --exito: #1b6b3a; --advertencia: #8a4f00; --error: #b3261e;
+}
+.lienzo[data-opcion='c'][data-tema='oscuro'] {
+  --fondo: #0f1416; --superficie: #182024; --borde: #6f7d84; --texto: #eef3f5; --texto-sec: #b8c6cc;
+  --principal: #f2a0b9; --sobre-principal: #2b0b16; --acento: #5fd6d6;
+  --exito: #86d9a0; --advertencia: #f2c06b; --error: #ffa196;
+}
+.lienzo { --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --titulos: var(--sans); --radio: 10px; }
+.lienzo[data-opcion='b'] { --titulos: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
+.lienzo[data-opcion='c'] { --radio: 4px; }
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #e9e6e4; color: #1f1418; }
+.mando { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; padding: .75rem 1.25rem; background: #ffffff; border-bottom: 1px solid #8b7a80; }
+.mando fieldset { display: flex; gap: .5rem; flex-wrap: wrap; border: 0; margin: 0; padding: 0; }
+.mando legend { float: left; margin-right: .5rem; font-weight: 600; }
+.mando label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .75rem; border: 1px solid #8b7a80; border-radius: 999px; cursor: pointer; }
+.mando input { accent-color: #7a1f3d; }
+.mando p { margin: 0; font-size: .875rem; color: #5b4a50; }
+
+.lienzo { background: var(--fondo); color: var(--texto); font-family: var(--sans); line-height: 1.6; padding-bottom: 3rem; }
+.lienzo :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+.envoltura { max-width: 64rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+.cabecera { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--borde); }
+.marca { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--titulos); font-weight: 700; font-size: 1.2rem; color: var(--principal); text-decoration: none; }
+.marca .copa { fill: var(--sobre-principal); }
+.nav { display: flex; gap: .25rem; flex-wrap: wrap; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .75rem; color: var(--texto); text-decoration: none; border-radius: var(--radio); }
+.nav a:hover { color: var(--principal); }
+.nav a.app { border: 2px solid var(--principal); color: var(--principal); font-weight: 600; }
+
+.portada { padding-block: clamp(2.5rem, 8vw, 5rem) 2rem; }
+.antetitulo { margin: 0 0 .75rem; font-size: .875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+.portada h1 { margin: 0 0 1rem; max-width: 18ch; font-family: var(--titulos); font-size: clamp(2.1rem, 6vw, 3.6rem); line-height: 1.08; letter-spacing: -.01em; }
+.portada p { max-width: 46ch; margin: 0 0 1.75rem; font-size: clamp(1.05rem, 2.4vw, 1.25rem); color: var(--texto-sec); }
+.acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.25rem; border: 2px solid var(--principal); border-radius: var(--radio); background: var(--principal); color: var(--sobre-principal); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.boton:hover { filter: brightness(1.12); }
+.boton:active { transform: translateY(1px); }
+.boton--secundario { background: transparent; color: var(--principal); }
+.boton:disabled { opacity: .5; cursor: not-allowed; filter: none; transform: none; }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-block: 2rem 3rem; }
+.cifra { padding: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.cifra strong { display: block; font-family: var(--titulos); font-size: 2rem; line-height: 1.1; color: var(--principal); }
+.cifra--frio strong { color: var(--acento); }
+.cifra span { color: var(--texto-sec); font-size: .95rem; }
+
+h2 { font-family: var(--titulos); font-size: clamp(1.5rem, 3.5vw, 2rem); margin: 0 0 1rem; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.25rem; }
+.panel { padding: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.panel h3 { margin: 0 0 .75rem; font-size: 1.05rem; }
+
+.barra-wallet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; margin-bottom: 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.punto { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; }
+.punto::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: var(--exito); }
+.mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: .9rem; overflow-wrap: anywhere; }
+
+.campo { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.campo label { font-weight: 600; }
+.campo input { min-height: 44px; padding: .5rem .75rem; font: inherit; font-size: 16px; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio); }
+.campo input:hover { border-color: var(--texto-sec); }
+.campo input[aria-invalid='true'] { border: 2px solid var(--error); }
+.campo .error { margin: 0; color: var(--error); font-size: .9rem; font-weight: 600; }
+.ayuda { margin: 0; color: var(--texto-sec); font-size: .9rem; }
+
+.resultado { margin-top: 1rem; padding: .75rem 1rem; border-left: 4px solid var(--exito); background: var(--fondo); border-radius: 0 var(--radio) var(--radio) 0; }
+.resultado--error { border-left-color: var(--error); }
+
+.estado { display: inline-block; padding: .15rem .6rem; border: 1px solid currentColor; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.estado--ruta { color: var(--acento); }
+.estado--ok { color: var(--exito); }
+.estado--falla { color: var(--error); }
+.lecturas { list-style: none; margin: .75rem 0 0; padding: 0; }
+.lecturas li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .4rem; border-bottom: 1px solid var(--borde); }
+.lecturas .temp { font-weight: 700; color: var(--acento); }
+.lecturas .temp--falla { color: var(--error); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+dt { color: var(--texto-sec); }
+dd { margin: 0; }
+.nota { max-width: 64rem; margin: 2rem auto 0; padding-inline: clamp(1rem, 4vw, 2.5rem); color: var(--texto-sec); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) { .boton:active { transform: none; } }
+</style>
+</head>
+<body>
+<form class="mando" aria-label="Elegir opción y tema">
+  <fieldset>
+    <legend>Opción</legend>
+    <label><input type="radio" name="opcion" value="a" checked> A · Bodega (sans)</label>
+    <label><input type="radio" name="opcion" value="b"> B · Etiqueta (serif en titulares)</label>
+    <label><input type="radio" name="opcion" value="c"> C · Cadena de frío</label>
+  </fieldset>
+  <fieldset>
+    <legend>Tema</legend>
+    <label><input type="radio" name="tema" value="claro" checked> Claro</label>
+    <label><input type="radio" name="tema" value="oscuro"> Oscuro</label>
+  </fieldset>
+  <p>Todos los pares de texto y fondo superan 4,5:1 (AA) en las tres opciones y los dos temas.</p>
+</form>
+
+<div class="lienzo" data-opcion="a" data-tema="claro">
+  <div class="envoltura">
+    <header class="cabecera">
+      <a class="marca" href="#">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path class="copa" d="M10 7h12v4a6 6 0 0 1-12 0zM15 16.5h2V23h4v2H11v-2h4z"/></svg>
+        WineChain
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#">Problema</a><a href="#">Recorrido</a><a href="#">Acuerdo</a><a href="#">Seguridad</a><a class="app" href="#">Abrir la DApp</a>
+      </nav>
+    </header>
+
+    <section class="portada">
+      <p class="antetitulo">Trazabilidad de exportaciones en blockchain</p>
+      <h1>Lo que sale de la viña es lo que llega a la mesa</h1>
+      <p>Un acuerdo entre la viña, el transporte, la aduana y el distribuidor, con la cadena de frío y el origen de cada botella en un registro que nadie puede alterar.</p>
+      <div class="acciones">
+        <a class="boton" href="#">Abrir la DApp</a>
+        <a class="boton boton--secundario" href="#">Ver cómo funciona</a>
+      </div>
+    </section>
+
+    <div class="cifras">
+      <div class="cifra"><strong>USD 2,5 M</strong><span>en un lote rechazado en Shanghái y Singapur</span></div>
+      <div class="cifra"><strong>60 %</strong><span>de la facturación anual perdida</span></div>
+      <div class="cifra cifra--frio"><strong>12–16 °C</strong><span>el rango que exige el contrato, medido por un oráculo</span></div>
+    </div>
+
+    <h2>Muestra de la DApp</h2>
+    <div class="barra-wallet">
+      <span class="punto">Wallet conectada · Sepolia</span>
+      <span class="mono">0x7A3f…9c21 · Distribuidor</span>
+      <button class="boton boton--secundario" type="button">Desconectar</button>
+    </div>
+
+    <div class="rejilla">
+      <div class="panel">
+        <h3>Crear lote</h3>
+        <div class="campo">
+          <label for="b-codigo">Código del lote</label>
+          <input id="b-codigo" value="GR2023A" autocomplete="off">
+          <p class="ayuda">De 3 a 20 caracteres: A–Z, 0–9 o guion.</p>
+        </div>
+        <div class="campo">
+          <label for="b-botellas">Botellas</label>
+          <input id="b-botellas" value="60000" aria-invalid="true" aria-describedby="b-botellas-e" inputmode="numeric">
+          <p class="error" id="b-botellas-e">Máximo 50.000 botellas por lote.</p>
+        </div>
+        <div class="acciones">
+          <button class="boton" type="button">Crear y firmar</button>
+          <button class="boton" type="button" disabled>Firmando…</button>
+        </div>
+        <div class="resultado">Lote 3 creado. Faltan las firmas del transportista, la aduana y el distribuidor.</div>
+        <div class="resultado resultado--error">La transacción revirtió: BotellasInvalidas.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Lote 3 · GR2023A <span class="estado estado--ruta">En ruta</span></h3>
+        <dl>
+          <dt>Custodio</dt><dd>Transportista</dd>
+          <dt>Firmas</dt><dd>4 de 4</dd>
+          <dt>Precio</dt><dd>0,05 ETH en garantía</dd>
+          <dt>Certificado</dt><dd class="mono">653b7e55…fc525e</dd>
+        </dl>
+        <ul class="lecturas">
+          <li><span>Bodega → transportista</span><span class="temp">14,2 °C</span></li>
+          <li><span>Puerto de San Antonio</span><span class="temp">15,1 °C</span></li>
+          <li><span>Contenedor, día 12</span><span class="temp temp--falla">31,0 °C · fuera de rango</span></li>
+        </ul>
+        <p class="ayuda" style="margin-top:.75rem"><span class="estado estado--falla">Comprometido</span> Responsable: naviera · <span class="estado estado--ok">Entregado</span> cuando llega en rango.</p>
+      </div>
+    </div>
+  </div>
+  <p class="nota">A y B comparten la paleta burdeos con el azul frío para la temperatura; B pone los titulares en serif del sistema, como el pitch de la EP1. C enfría el fondo y usa un verde azulado como acento, con esquinas más rectas.</p>
+</div>
+
+<script>
+const lienzo = document.querySelector('.lienzo')
+document.querySelector('.mando').addEventListener('change', (e) => {
+  if (e.target.name === 'opcion') lienzo.dataset.opcion = e.target.value
+  if (e.target.name === 'tema') lienzo.dataset.tema = e.target.value
+})
+</script>
+</body>
+</html>

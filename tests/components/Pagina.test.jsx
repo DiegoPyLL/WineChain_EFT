@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import Pagina from '../../src/components/Pagina.jsx'
+import Pagina, { RUTA_DAPP, SECCIONES } from '../../src/components/Pagina.jsx'
 import { SITIO } from '../../src/lib/meta.js'
 
 beforeEach(() => {
@@ -39,5 +39,24 @@ describe('Pagina', () => {
   it('tiene un solo main y un solo pie', () => {
     expect(html.match(/<main[ >]/g)).toHaveLength(1)
     expect(html.match(/<footer[ >]/g)).toHaveLength(1)
+  })
+
+  it('lleva a cada sección de la portada por su ancla, en orden', () => {
+    const anclas = [...html.matchAll(/<a href="\/#([a-z]+)">/g)].map(([, id]) => id)
+    expect(anclas).toEqual(SECCIONES.map(({ id }) => id))
+    expect(anclas).toEqual(['problema', 'recorrido', 'acuerdo', 'seguridad'])
+  })
+
+  it('termina la navegación con el enlace a la DApp, destacado', () => {
+    expect(RUTA_DAPP).toBe('/dapp')
+    expect(html).toMatch(/<li><a class="navegacion__app" href="\/dapp">Abrir la DApp<\/a><\/li><\/ul><\/nav>/)
+  })
+
+  it('la marca lleva al inicio y su símbolo no lo lee el lector de pantalla', () => {
+    expect(html).toMatch(/<a class="marca" href="\/"><svg [^>]*aria-hidden="true"[^>]*>.*<\/svg>WineChain<\/a>/)
+  })
+
+  it('nombra la navegación para el lector de pantalla', () => {
+    expect(html).toContain('<nav class="navegacion" aria-label="Secciones">')
   })
 })

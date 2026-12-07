@@ -1,14 +1,13 @@
 # Diseño
 
-Identidad visual y reglas de interfaz. Es la referencia que decide una discusión de diseño sin abrir Figma.
+Identidad visual y reglas de interfaz. Es la referencia que decide una discusión de diseño.
 
 | Documento | Contenido |
 | --- | --- |
-| [`design-system.md`](design-system.md) | Sistema de diseño completo: identidad, color, tipografía, componentes, movimiento |
-| [`design-brief.md`](design-brief.md) | Brief de diseño por secciones, con estado (`[x]` cerrado, `[~]` en discusión, `[ ]` pendiente). Se rellena antes de construir |
+| [`design-brief.md`](design-brief.md) | Brief: qué es la página, para quién, qué promete, su arquitectura y su voz |
+| [`design-system.md`](design-system.md) | Sistema de diseño: color, tipografía, espaciado, componentes, estados y accesibilidad |
+| [`bocetos.html`](bocetos.html) | Las opciones de diseño que se compararon, en un HTML que se abre en el navegador |
 
 **Aquí van también:** los contrastes verificados, el foco, la navegación por teclado y los textos alternativos.
 
-**Aquí no van:** implementaciones en código de los componentes (viven en el código, con el design system como referencia) ni auditorías de Lighthouse (`performance-seo/`).
-
-**Skills de apoyo:** `/impeccable:impeccable` para diseñar, criticar y pulir, y las `/emil:*` para animación y gestos ([`.claude/skills/`](../../.claude/skills/README.md)). Lo que propongan se contrasta con `design-system.md`, que es el que manda.
+**Aquí no van:** implementaciones en código de los componentes (viven en `src/`, con el design system como referencia).

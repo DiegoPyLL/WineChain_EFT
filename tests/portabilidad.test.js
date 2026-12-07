@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -13,10 +13,13 @@ const codigo = (carpeta) =>
     .filter((archivo) => /\.(js|jsx|mjs)$/.test(archivo))
     .map((archivo) => join(raiz, carpeta, archivo))
 
+/** Los nombres de una carpeta, o ninguno si no existe (en Linux, `SRC` no es `src`). */
+const nombresEn = (carpeta) => (existsSync(carpeta) ? readdirSync(carpeta) : [])
+
 /** Comprueba, tramo a tramo, que el nombre existe con sus mayúsculas exactas. */
 const existeConSusMayusculas = (ruta) => {
   for (let actual = ruta; actual !== raiz; actual = dirname(actual)) {
-    if (!readdirSync(dirname(actual)).includes(basename(actual))) return false
+    if (!nombresEn(dirname(actual)).includes(basename(actual))) return false
   }
   return true
 }
@@ -26,6 +29,10 @@ describe('mayúsculas y minúsculas', () => {
     expect(existeConSusMayusculas(join(raiz, 'src', 'lib', 'meta.js'))).toBe(true)
     expect(existeConSusMayusculas(join(raiz, 'src', 'lib', 'Meta.js'))).toBe(false)
     expect(existeConSusMayusculas(join(raiz, 'SRC', 'lib', 'meta.js'))).toBe(false)
+  })
+
+  it('da por inexistente un nombre dentro de una carpeta que no existe, sin fallar', () => {
+    expect(existeConSusMayusculas(join(raiz, 'no-existe', 'meta.js'))).toBe(false)
   })
 
   const archivos = ['src', 'tests', 'scripts'].flatMap(codigo).map((archivo) => [relative(raiz, archivo), archivo])

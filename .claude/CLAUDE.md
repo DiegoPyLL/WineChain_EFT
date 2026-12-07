@@ -1,14 +1,14 @@
-# {{NOMBRE_PROYECTO}}, Principios de Desarrollo
+# WineChain, Principios de Desarrollo
 
 ## Objetivo
 
 > Rellenar al iniciar el proyecto. Todo lo demás en este archivo es doctrina fija y no debe editarse por proyecto.
 
-Desarrollar **{{NOMBRE_PROYECTO}}**: {{DESCRIPCION_EN_UNA_FRASE}}.
+Desarrollar **WineChain**: una DApp que convierte cada lote de vino exportado en un acuerdo entre la viña, el transportista, la aduana y el distribuidor, con la cadena de frío y el origen de cada botella registrados en Ethereum.
 
-- **Usuarios:** {{QUIENES_LO_USAN}}
-- **Dominio:** {{MERCADO_O_SECTOR}}
-- **Diferenciador:** {{QUE_LO_HACE_DISTINTO}}
+- **Usuarios:** los cuatro participantes del acuerdo y el docente que evalúa la EFT de Fundamentos de Blockchain (BCY0010, Duoc UC).
+- **Dominio:** trazabilidad de exportaciones de vino; caso de estudio Viña WineChain.
+- **Diferenciador:** una sola versión de los hechos que ninguna parte puede alterar: quién tenía el lote cuando se rompió la cadena de frío y qué botella es original.
 
 Debes priorizar: rendimiento, calidad técnica, diseño y posicionamiento en buscadores.
 

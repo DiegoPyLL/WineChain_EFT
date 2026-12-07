@@ -6,12 +6,10 @@ Fuente de verdad del proyecto. Si una decisión no está aquí, no está tomada.
 
 | Carpeta | Responde a | Ejemplos |
 | --- | --- | --- |
-| [`product/`](product/) | Qué construimos y para quién | visión, alcance, usuarios, contenido |
+| [`product/`](product/) | Qué construimos y para quién | visión, alcance, usuarios y el material de la EFT |
 | [`design/`](design/) | Cómo se ve y se siente | design system, identidad, accesibilidad |
-| [`architecture/`](architecture/) | Cómo está construido y por qué | stack, estructura, modelo de datos, ADRs |
-| [`development/`](development/) | Cómo se trabaja en él | Vault, pruebas, auditoría, entorno, flujo git |
-| [`performance-seo/`](performance-seo/) | Cómo se mide la calidad | presupuesto de rendimiento, checklist SEO, Core Web Vitals |
-| [`operations/`](operations/) | Cómo vive en producción | despliegue, entornos, seguridad, incidentes |
+| [`architecture/`](architecture/) | Cómo está construido y por qué | el contrato, la DApp y los ADR |
+| [`development/`](development/) | Cómo se trabaja en él | pruebas, despliegue en Remix, auditoría, Vault |
 | [`assets/`](assets/) | Imágenes de la documentación | diagramas, capturas |
 
 ## Reglas de organización
@@ -26,10 +24,14 @@ Fuente de verdad del proyecto. Si una decisión no está aquí, no está tomada.
 8. **Las imágenes van a `assets/<categoria>/`**, referenciadas con rutas relativas. Nunca imágenes junto al documento.
 9. **Un documento que ya no es verdad se borra o se corrige**, no se deja "por si acaso". El historial de git cumple esa función.
 
-## Al empezar un proyecto nuevo
+## Dónde está cada cosa de la EFT
 
-1. Crear la nota del proyecto en el Vault, según [`development/vault.md`](development/vault.md).
-2. Completar el bloque `Objetivo` de [`.claude/CLAUDE.md`](../.claude/CLAUDE.md).
-3. Rellenar `design/design-brief.md` y `design/design-system.md` con la identidad real.
-4. Registrar el stack elegido como ADR `0001` en `architecture/decisions/`, con su nodo en el Vault.
-5. Borrar los documentos plantilla que el proyecto no vaya a usar.
+| Busco | Documento |
+| --- | --- |
+| La pauta y el caso | [`product/eft/`](product/eft/) |
+| Qué pide cada indicador y dónde está su evidencia | [`product/eft/matriz-rubrica.md`](product/eft/matriz-rubrica.md) |
+| Cómo funciona el contrato | [`architecture/contrato-winechain.md`](architecture/contrato-winechain.md) |
+| Cómo funciona la DApp | [`architecture/arquitectura-dapp.md`](architecture/arquitectura-dapp.md) |
+| Por qué se eligió cada tecnología | [`architecture/decisions/`](architecture/decisions/) |
+| Cómo desplegar en Remix y Sepolia | [`development/despliegue-remix.md`](development/despliegue-remix.md) |
+| El informe, el pitch y las preguntas de la defensa | [`product/eft/`](product/eft/) |
