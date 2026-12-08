@@ -245,7 +245,12 @@ En `https://sepolia.etherscan.io/address/<DIRECCION>`:
 
 ### 5.7 Registrar el despliegue
 
-Completa la tabla de abajo y comenta la dirección y el bloque en el issue #1, para que la DApp apunte al contrato.
+1. Completa la tabla de abajo.
+2. Pon la dirección del contrato en `src/dapp/config.js`, en `CONFIG_DEFECTO.contrato`, y publica el sitio. Desde ahí `/dapp` lee ese contrato y deja de mostrar el aviso de contrato sin desplegar.
+3. Antes de publicar, se puede probar sin tocar el código: abre `/dapp?contrato=<DIRECCION>`.
+4. En `/dapp`, consulta el lote 1: la ficha debe mostrar los mismos datos que `lote(1)` en Remix, y el historial, los mismos eventos que Etherscan.
+
+La DApp arma los seriales, la raíz de Merkle y el hash del certificado igual que esta guía, así que un lote creado en Remix se verifica en la DApp y al revés.
 
 ---
 

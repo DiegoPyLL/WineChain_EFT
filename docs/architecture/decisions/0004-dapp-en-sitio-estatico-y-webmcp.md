@@ -1,6 +1,6 @@
 # ADR 0004: Integración de la DApp en el sitio estático prerenderizado con anotaciones WebMCP
 
-* **Estado:** Aceptado
+* **Estado:** Aceptado. El punto 3 fue reemplazado por el [ADR 0009](0009-rpc-de-lectura-con-historial-completo.md).
 * **Fecha:** 2026-12-03
 
 ## Contexto

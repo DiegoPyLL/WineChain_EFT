@@ -1,120 +1,64 @@
-import { Contract, Interface, getAddress } from 'ethers';
-import { resolverConfiguracion } from './config.js';
+import { Contract, Interface } from 'ethers'
 
-export const Estado = Object.freeze({
-    Creado: 0,
-    Certificado: 1,
-    EnCustodia: 2,
-    Vendido: 3,
-    Rechazado: 4,
-    Retirado: 5,
-});
+/**
+ * Las funciones, eventos y errores de contracts/WineChain.sol que usa la DApp.
+ * tests/contracts/dapp.test.js comprueba que cada uno exista igual en el contrato
+ * compilado y recorre el acuerdo completo con este ABI: si el contrato cambia, la
+ * prueba falla antes de que falle la DApp.
+ */
+export const ABI = Object.freeze([
+  'function registrarParticipante(address cuenta, uint8 rol)',
+  'function crearLote(string codigo, string cepa, uint32 botellas, uint64 embotellado, bytes32 hashCertificado, bytes32 raizBotellas, address transportista, address aduana, address distribuidor, uint256 precio) returns (uint256 id)',
+  'function firmar(uint256 id) payable',
+  'function entregarCustodia(uint256 id)',
+  'function recibirCustodia(uint256 id)',
+  'function registrarTemperatura(uint256 id, int16 decimas)',
+  'function reclamarTimeout(uint256 id)',
+  'function marcarVendida(uint256 id, string serial, bytes32[] prueba)',
+  'function retirar()',
+  'function lote(uint256 id) view returns (tuple(string codigo, string cepa, uint32 botellas, uint64 embotellado, bytes32 hashCertificado, bytes32 raizBotellas, address[4] cadena, uint8 firmas, uint8 tramo, uint8 estado, uint256 precio, address responsableFalla, int16 ultimaTemperatura, uint32 lecturas, uint64 plazo, bool enTraspaso))',
+  'function verificarBotella(uint256 id, string serial, bytes32[] prueba) view returns (bool autentica, bool vendida)',
+  'function rolDe(address cuenta) view returns (uint8)',
+  'function pendientes(address cuenta) view returns (uint256)',
+  'function consorcio() view returns (address)',
+  'function bloqueDespliegue() view returns (uint256)',
+  'event LoteCreado(uint256 indexed loteId, address indexed vina, string codigo, uint32 botellas, uint256 precio)',
+  'event Firmado(uint256 indexed loteId, address indexed participante, uint8 rol)',
+  'event AcuerdoIniciado(uint256 indexed loteId, uint64 plazoEntrega)',
+  'event CustodiaOfrecida(uint256 indexed loteId, address indexed desde, address indexed hacia)',
+  'event CustodiaRecibida(uint256 indexed loteId, address indexed desde, address indexed hacia)',
+  'event Lectura(uint256 indexed loteId, int16 decimas, address indexed custodio)',
+  'event FallaTermica(uint256 indexed loteId, int16 decimas, address indexed responsable)',
+  'event EntregaVencida(uint256 indexed loteId, address indexed responsable)',
+  'event LoteEntregado(uint256 indexed loteId, address indexed distribuidor)',
+  'event LoteCancelado(uint256 indexed loteId)',
+  'event BotellaVendida(uint256 indexed loteId, bytes32 indexed hoja, string serial)',
+  'error SoloConsorcio()',
+  'error DireccionVacia()',
+  'error RolIncorrecto(address cuenta, uint8 esperado)',
+  'error CodigoInvalido()',
+  'error CodigoUsado()',
+  'error CepaInvalida()',
+  'error BotellasInvalidas()',
+  'error FechaInvalida()',
+  'error HashVacio()',
+  'error PrecioInvalido()',
+  'error LoteInexistente()',
+  'error EstadoIncorrecto(uint8 actual)',
+  'error PlazoVencido()',
+  'error PlazoVigente()',
+  'error NoTeCorresponde()',
+  'error YaFirmaste()',
+  'error MontoIncorrecto(uint256 esperado)',
+  'error TraspasoYaOfrecido()',
+  'error TraspasoNoOfrecido()',
+  'error BotellaAjena()',
+  'error BotellaYaVendida()',
+  'error SinSaldo()',
+  'error TransferenciaFallida()',
+])
 
-export const NOMBRES_ESTADO = Object.freeze({
-    0: 'Creado',
-    1: 'Certificado',
-    2: 'EnCustodia',
-    3: 'Vendido',
-    4: 'Rechazado',
-    5: 'Retirado',
-});
+export const INTERFAZ = new Interface(ABI)
 
-export const Rol = Object.freeze({
-    Ninguno: 0,
-    Vina: 1,
-    Transportista: 2,
-    Aduana: 3,
-    Distribuidor: 4,
-    Oraculo: 5,
-});
-
-export const NOMBRES_ROL = Object.freeze({
-    0: 'Ninguno',
-    1: 'Vina',
-    2: 'Transportista',
-    3: 'Aduana',
-    4: 'Distribuidor',
-    5: 'Oraculo',
-});
-
-export const REDES = Object.freeze({
-    sepolia: Object.freeze({
-        clave: 'sepolia',
-        nombre: 'Ethereum Sepolia',
-        chainId: 11155111,
-        chainIdHex: '0xaa36a7',
-        rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
-        exploradorUrl: 'https://sepolia.etherscan.io',
-        moneda: Object.freeze({
-            nombre: 'Sepolia ETH',
-            simbolo: 'SEP',
-            decimales: 18,
-        }),
-    }),
-    local: Object.freeze({
-        clave: 'local',
-        nombre: 'Hardhat Local',
-        chainId: 31337,
-        chainIdHex: '0x7a69',
-        rpcUrl: 'http://127.0.0.1:8545',
-        exploradorUrl: '',
-        moneda: Object.freeze({
-            nombre: 'Ether',
-            simbolo: 'ETH',
-            decimales: 18,
-        }),
-    }),
-});
-
-const INDICE_CHAIN_ID = new Map(
-    Object.values(REDES).map((red) => [red.chainId, red]),
-);
-
-export function redPorChainId(chainId) {
-    if (chainId === null || chainId === undefined || chainId === '') {
-        return null;
-    }
-    const numero =
-        typeof chainId === 'string' && chainId.startsWith('0x')
-            ? Number.parseInt(chainId, 16)
-            : Number(chainId);
-
-    if (!Number.isSafeInteger(numero)) {
-        return null;
-    }
-    return INDICE_CHAIN_ID.get(numero) ?? null;
-}
-
-export const ABI_WINECHAIN = Object.freeze([
-    'function registrarParticipante(address cuenta, uint8 rol) external',
-    'function aceptarTerminos() external',
-    'function crearLote(string codigo, string cepa, uint256 cantidadBotellas, string fechaEmbotellado, bytes32 hashCertificado, bytes32 raizMerkle, uint256 precioWei) external returns (uint256)',
-    'function firmarLote(uint256 idLote) external',
-    'function transferirCustodia(uint256 idLote, address nuevoCustodio, string serialBotella, bytes32[] pruebaMerkle) external',
-    'function reportarTemperatura(uint256 idLote, int256 temperaturaCentesimas) external',
-    'function comprarLote(uint256 idLote) external payable',
-    'function retirarFondos() external',
-    'function consultarLote(uint256 idLote) external view returns (uint256 id, string codigo, string cepa, uint256 cantidadBotellas, string fechaEmbotellado, bytes32 hashCertificado, bytes32 raizMerkle, uint256 precioWei, address custodioActual, uint8 estado, int256 ultimaTemperatura)',
-    'function verificarBotella(uint256 idLote, string serialBotella, bytes32[] pruebaMerkle) external view returns (bool)',
-    'event ParticipanteRegistrado(address indexed cuenta, uint8 rol)',
-    'event TerminosAceptados(address indexed cuenta)',
-    'event LoteCreado(uint256 indexed idLote, string codigo, address indexed creador, bytes32 raizMerkle)',
-    'event LoteFirmado(uint256 indexed idLote, address indexed firmante)',
-    'event CustodiaTransferida(uint256 indexed idLote, address indexed anterior, address indexed nuevo, string serialBotella)',
-    'event TemperaturaReportada(uint256 indexed idLote, int256 temperaturaCentesimas, uint8 estadoResultante)',
-    'event LoteVendido(uint256 indexed idLote, address indexed comprador, uint256 montoWei)',
-    'event FondosRetirados(address indexed beneficiario, uint256 montoWei)',
-]);
-
-export const INTERFAZ_WINECHAIN = new Interface(ABI_WINECHAIN);
-
-export function conectarContrato(runner, opciones = {}) {
-    if (!runner) {
-        throw new Error('Se requiere un Provider o Signer válido para conectar el contrato.');
-    }
-    const config = resolverConfiguracion(opciones.fuenteBusqueda);
-    const direccionRaw = opciones.direccion ?? config.direccionContrato;
-    const direccionNormalizada = getAddress(direccionRaw);
-
-    return new Contract(direccionNormalizada, ABI_WINECHAIN, runner);
-}
+/** El contrato en `direccion`: con un proveedor solo lee; con un firmante también escribe. */
+export const conectarContrato = (direccion, runner) => new Contract(direccion, ABI, runner)

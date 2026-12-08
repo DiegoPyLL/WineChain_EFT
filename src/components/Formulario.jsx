@@ -1,82 +1,45 @@
-import React, { useId } from 'react';
-import { Campo } from './Campo.jsx';
-import { CAMPOS } from '../lib/campos.js';
+import Campo from './Campo.jsx'
 
-export function Formulario({
-    accion,
-    toolname,
-    tooldescription,
-    esConsulta = false,
-    textoBoton,
-    campos,
-    valores = {},
-    errores = {},
-    resultado = '',
-    estadoResultado = 'idle',
-    onChangeCampo,
-    onSubmit,
-    children,
+/**
+ * Un formulario de la DApp, anotado para WebMCP: `toolname` y `tooldescription`
+ * le dicen a un agente qué hace y qué responde. Las consultas llevan
+ * `toolautosubmit` porque solo leen. Las que firman las rellena el agente y las
+ * envía la persona, que además confirma en su wallet.
+ */
+export default function Formulario({
+  accion,
+  titulo,
+  ayuda,
+  toolname,
+  tooldescription,
+  campos,
+  boton,
+  consulta = false,
+  ancho = false,
+  children,
 }) {
-    const formId = useId().replace(/:/g, '');
-    const resultadoId = `resultado-${accion}-${formId}`;
-
-    const formProps = {
-        'data-accion': accion,
-        toolname,
-        tooldescription,
-        onSubmit,
-        className: 'wc-formulario',
-        noValidate: true,
-    };
-
-    if (esConsulta) {
-        formProps.toolautosubmit = 'true';
-    }
-
-    return (
-        <form {...formProps}>
-            <div className="wc-formulario__campos">
-                {campos.map((item) => {
-                    const configCampo = typeof item === 'string' ? { campo: item, name: item } : item;
-                    const inputName = configCampo.name ?? CAMPOS[configCampo.campo]?.nombre;
-                    return (
-                        <Campo
-                            key={inputName}
-                            campo={configCampo.campo}
-                            nombreInput={inputName}
-                            valor={valores[inputName] ?? ''}
-                            error={errores[inputName] ?? ''}
-                            onChange={
-                                onChangeCampo
-                                    ? (e) => onChangeCampo(inputName, e.target.value)
-                                    : undefined
-                            }
-                        />
-                    );
-                })}
-            </div>
-
-            {children ? <div className="wc-formulario__extra">{children}</div> : null}
-
-            <div className="wc-formulario__acciones">
-                <button type="submit" className="wc-boton">
-                    {textoBoton}
-                </button>
-            </div>
-
-            <div
-                id={resultadoId}
-                data-resultado={accion}
-                data-estado={estadoResultado}
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                className="wc-formulario__resultado"
-            >
-                {resultado}
-            </div>
-        </form>
-    );
+  const idTitulo = `titulo-${accion}`
+  const anotaciones = { toolname, tooldescription, ...(consulta && { toolautosubmit: '' }) }
+  return (
+    <form
+      className={ancho ? 'wc-formulario wc-formulario--ancho' : 'wc-formulario'}
+      data-accion={accion}
+      aria-labelledby={idTitulo}
+      noValidate
+      {...anotaciones}
+    >
+      <h3 id={idTitulo}>{titulo}</h3>
+      <p className="wc-ayuda">{ayuda}</p>
+      <div className="wc-formulario__campos">
+        {campos.map((nombre) => (
+          <Campo key={nombre} nombre={nombre} formulario={accion} />
+        ))}
+      </div>
+      {children}
+      <button type="submit" className="wc-boton">
+        {boton}
+      </button>
+      <p className="wc-formulario__resultado" data-resultado={accion} role="status" aria-live="polite" />
+    </form>
+  )
 }
-
-export default Formulario;

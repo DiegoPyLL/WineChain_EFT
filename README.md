@@ -5,7 +5,7 @@ DApp de trazabilidad para la exportación de vino, desarrollada para la Evaluaci
 Cada lote se convierte en un **acuerdo entre cuatro participantes** (viña, transportista, aduana y distribuidor) y en un **NFT ERC-721** que viaja con la custodia. El distribuidor deposita el pago al firmar; un oráculo registra la temperatura del contenedor; si el lote llega entre 12 y 16 °C, la viña cobra, y si no, el contrato deja escrito quién lo tenía cuando se rompió la cadena de frío. Cada botella se verifica con una prueba de Merkle y se vende una sola vez.
 
 - **Aplicación:** [winechain-eft.pages.dev](https://winechain-eft.pages.dev) · la DApp está en [`/dapp`](https://winechain-eft.pages.dev/dapp)
-- **Contrato:** [`contracts/WineChain.sol`](contracts/WineChain.sol), desplegado en Sepolia
+- **Contrato:** [`contracts/WineChain.sol`](contracts/WineChain.sol), para Sepolia. Al desplegarlo, su dirección va en [`src/dapp/config.js`](src/dapp/config.js)
 - **Equipo:** Diego Peña y Lillo, Benjamín Mora y Harol Sarmiento
 
 ## Cómo correrlo

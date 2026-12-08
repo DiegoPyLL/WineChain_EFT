@@ -1,352 +1,204 @@
+import { ROLES } from '../dapp/dominio.js'
+
+/**
+ * El contrato de cada campo de la DApp, en un solo sitio: etiqueta, tipo, largo
+ * máximo, formato y mensaje de error. Lo usan el HTML (components/Campo.jsx) y la
+ * validación antes de firmar (dapp/dapp.js).
+ *
+ * Las reglas son las del contrato (contracts/WineChain.sol), que es quien decide:
+ * la DApp solo avisa antes de gastar gas. Cada campo normaliza (NFC y trim), mide
+ * el largo antes de aplicar la expresión regular y devuelve el valor en el tipo
+ * que espera el contrato: wei, décimas de °C, segundos Unix.
+ */
+
+export const DIRECCION_REGEX = /^0x[0-9a-fA-F]{40}$/u
+const ID_LOTE_REGEX = /^[1-9][0-9]{0,8}$/u
+const ROL_REGEX = /^[0-5]$/u
+const CODIGO_REGEX = /^[A-Z0-9-]{3,20}$/u
+const CEPA_REGEX = /^[\p{L}\p{M}0-9][\p{L}\p{M}0-9 .'-]*$/u
+const BOTELLAS_REGEX = /^[1-9][0-9]{0,4}$/u
+const FECHA_REGEX = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/u
+const TEMPERATURA_REGEX = /^-?(?:0|[1-9][0-9]?)(?:[.,][0-9])?$/u
+const PRECIO_REGEX = /^(0|[1-9][0-9]{0,8})(?:[.,]([0-9]{1,18}))?$/u
+const SERIAL_REGEX = /^[A-Z0-9-]{3,20}-[0-9]{5}$/u
+const CERTIFICADO_REGEX = /^[^\p{Cc}\p{Cs}]+$/u
+
 export const LIMITES = Object.freeze({
-    DIRECCION_LEN: 42,
-    ID_LOTE_MIN: 1,
-    ID_LOTE_MAX: 9,
-    CODIGO_MIN: 3,
-    CODIGO_MAX: 24,
-    CEPA_MIN: 3,
-    CEPA_MAX: 40,
-    BOTELLAS_MIN: 1,
-    BOTELLAS_MAX: 100_000,
-    FECHA_LEN: 10, // formato YYYY-MM-DD
-    TEMP_MIN: -30,
-    TEMP_MAX: 60,
-    TEMP_MAX_LEN: 6, // ej. "-30.00"
-    PRECIO_MIN_WEI_CHARS: 1,
-    PRECIO_MAX_CHARS: 18, // ej. hasta 99999999.99999999 ETH
-    SERIAL_MIN: 6,
-    SERIAL_MAX: 40,
-    CERTIFICADO_MIN: 5,
-    CERTIFICADO_MAX: 512,
-});
+  BOTELLAS_MAX: 50_000,
+  CEPA_BYTES: 40,
+  /** Lo que mide el sensor, en décimas de °C: de −30 °C a 60 °C. */
+  TEMPERATURA_MIN: -300,
+  TEMPERATURA_MAX: 600,
+  CERTIFICADO_MIN: 5,
+  CERTIFICADO_MAX: 512,
+})
 
-export const PATRONES = Object.freeze({
-    direccion: /^0x[0-9a-fA-F]{40}$/u,
-    idLote: /^[1-9][0-9]{0,8}$/u,
-    codigo: /^[A-Z0-9][A-Z0-9-]{2,23}$/u,
-    cepa: /^[\p{L}0-9][\p{L}0-9 .'-]{2,39}$/u,
-    botellas: /^[1-9][0-9]{0,5}$/u,
-    fecha: /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u,
-    temperatura: /^-?(?:0|[1-9]\d?)(?:\.\d{1,2})?$/u,
-    precio: /^(?:0|[1-9]\d{0,8})(?:\.\d{1,8})?$/u,
-    serial: /^[A-Z0-9][A-Z0-9:-]{5,39}$/u,
-    certificado: /^[^\p{Cc}\p{Cs}]+$/u,
-});
+/** Unicode NFC y sin espacios en los bordes: así se compara y se firma siempre lo mismo. */
+export const normalizarTexto = (valor) => (valor == null ? '' : String(valor).normalize('NFC').trim())
 
-export function normalizarTexto(valor) {
-    if (valor == null) return '';
-    return String(valor).normalize('NFC').trim();
+const bytesUtf8 = (texto) => new TextEncoder().encode(texto).length
+
+/** Una fecha `AAAA-MM-DD` que existe, posterior a 1970 y no futura, en segundos Unix (UTC). */
+function segundosDeFecha(texto) {
+  const partes = FECHA_REGEX.exec(texto)
+  if (!partes) return null
+  const [anio, mes, dia] = partes.slice(1).map(Number)
+  const ms = Date.UTC(anio, mes - 1, dia)
+  const fecha = new Date(ms)
+  const existe = fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia
+  return existe && ms > 0 && ms <= Date.now() ? ms / 1000 : null
 }
 
-function esFechaCalendarioValida(iso) {
-    const [anioStr, mesStr, diaStr] = iso.split('-');
-    const anio = Number(anioStr);
-    const mes = Number(mesStr);
-    const dia = Number(diaStr);
-    const fecha = new Date(Date.UTC(anio, mes - 1, dia));
-    return (
-        fecha.getUTCFullYear() === anio &&
-        fecha.getUTCMonth() === mes - 1 &&
-        fecha.getUTCDate() === dia
-    );
+/** Grados con un decimal, con punto o coma, en décimas de °C. */
+function decimasDeGrados(texto) {
+  if (!TEMPERATURA_REGEX.test(texto)) return null
+  // `+ 0` convierte −0 en 0: «-0» y «0» son la misma lectura.
+  const decimas = Math.round(Number(texto.replace(',', '.')) * 10) + 0
+  return decimas >= LIMITES.TEMPERATURA_MIN && decimas <= LIMITES.TEMPERATURA_MAX ? decimas : null
 }
 
-function crearCampo({
-    nombre,
+/** ETH con hasta 18 decimales, en wei, sin pasar por coma flotante. */
+function weiDeEth(texto) {
+  const partes = PRECIO_REGEX.exec(texto)
+  if (!partes) return null
+  const [, entero, fraccion = ''] = partes
+  const wei = BigInt(entero) * 10n ** 18n + BigInt(fraccion.padEnd(18, '0'))
+  return wei > 0n ? wei : null
+}
+
+function campo({ etiqueta, maxlength, error, convertir, type = 'text', ...html }) {
+  return Object.freeze({
     etiqueta,
-    type = 'text',
-    inputmode = 'text',
-    autocomplete = 'off',
     maxlength,
-    required = true,
-    toolparamdescription,
-    normalizar = normalizarTexto,
-    validarEspecifico,
-}) {
-    return Object.freeze({
-        nombre,
-        etiqueta,
-        type,
-        inputmode,
-        autocomplete,
-        maxlength,
-        required,
-        toolparamdescription,
-        validar(valorBruto) {
-            const texto = normalizar(valorBruto);
+    type,
+    ...html,
+    validar(bruto) {
+      const texto = normalizarTexto(bruto)
+      if (texto === '') return { valido: false, valor: null, error: `Completa «${etiqueta}».` }
+      const valor = texto.length > maxlength ? null : convertir(texto)
+      return valor === null ? { valido: false, valor: null, error } : { valido: true, valor, error: '' }
+    },
+  })
+}
 
-            if (texto.length === 0) {
-                if (!required) {
-                    return { valido: true, valor: '', error: '' };
-                }
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `El campo "${etiqueta}" es obligatorio.`,
-                };
-            }
+const direccion = (etiqueta, descripcion) =>
+  campo({
+    etiqueta,
+    descripcion,
+    ejemplo: '0x…',
+    maxlength: 42,
+    error: 'La dirección es 0x seguido de 40 caracteres hexadecimales.',
+    convertir: (texto) => (DIRECCION_REGEX.test(texto) ? texto : null),
+  })
 
-            if (texto.length > maxlength) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `El campo "${etiqueta}" supera el máximo de ${maxlength} caracteres.`,
-                };
-            }
-
-            return validarEspecifico(texto);
-        },
-    });
+const mayusculasSi = (regex) => (texto) => {
+  const mayusculas = texto.toUpperCase()
+  return regex.test(mayusculas) ? mayusculas : null
 }
 
 export const CAMPOS = Object.freeze({
-    direccion: crearCampo({
-        nombre: 'direccion',
-        etiqueta: 'Dirección de wallet',
-        type: 'text',
-        inputmode: 'text',
-        autocomplete: 'off',
-        maxlength: LIMITES.DIRECCION_LEN,
-        toolparamdescription: 'Dirección Ethereum en formato hexadecimal 0x seguido de 40 caracteres.',
-        validarEspecifico(texto) {
-            if (texto.length !== LIMITES.DIRECCION_LEN || !PATRONES.direccion.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'Ingresa una dirección Ethereum válida (0x seguido de 40 caracteres hexadecimales).',
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
+  idLote: campo({
+    etiqueta: 'Número del lote',
+    descripcion: 'Número del lote en el contrato WineChain: 1 es el primer lote creado.',
+    ejemplo: '1',
+    inputmode: 'numeric',
+    maxlength: 9,
+    error: 'El número del lote es un entero desde 1, sin ceros a la izquierda.',
+    convertir: (texto) => (ID_LOTE_REGEX.test(texto) ? BigInt(texto) : null),
+  }),
+  cuenta: direccion('Wallet', 'Dirección Ethereum de la wallet a la que el consorcio asigna o quita un rol.'),
+  rol: campo({
+    etiqueta: 'Rol',
+    type: 'select',
+    descripcion: 'Rol de la wallet en el consorcio. «Sin rol» la da de baja: deja de actuar en todos sus lotes.',
+    // La viña primero y la baja al final: lo que viene elegido nunca quita un rol.
+    opciones: [1, 2, 3, 4, 5, 0].map((valor) => ({
+      valor: String(valor),
+      texto: valor === 0 ? 'Sin rol (dar de baja)' : ROLES[valor],
+    })),
+    maxlength: 1,
+    error: 'Elige uno de los roles de la lista.',
+    convertir: (texto) => (ROL_REGEX.test(texto) ? Number(texto) : null),
+  }),
+  codigo: campo({
+    etiqueta: 'Código del lote',
+    descripcion: 'Código único del lote, de 3 a 20 caracteres entre A–Z, 0–9 y guion. Es la base de los seriales de sus botellas.',
+    ejemplo: 'GR2023A',
+    maxlength: 20,
+    error: 'El código lleva de 3 a 20 caracteres: letras sin tilde, números o guion.',
+    convertir: mayusculasSi(CODIGO_REGEX),
+  }),
+  cepa: campo({
+    etiqueta: 'Cepa',
+    descripcion: 'Variedad de uva del lote, por ejemplo Cabernet Sauvignon. Hasta 40 bytes.',
+    ejemplo: 'Cabernet Sauvignon',
+    maxlength: 40,
+    error: 'La cepa lleva letras, números, espacios, punto, apóstrofo o guion, hasta 40 bytes (una letra con tilde ocupa 2).',
+    convertir: (texto) => (CEPA_REGEX.test(texto) && bytesUtf8(texto) <= LIMITES.CEPA_BYTES ? texto : null),
+  }),
+  botellas: campo({
+    etiqueta: 'Botellas',
+    descripcion: 'Cantidad de botellas del lote, de 1 a 50.000. Sus seriales son el código, un guion y un correlativo de cinco dígitos.',
+    ejemplo: '4',
+    inputmode: 'numeric',
+    maxlength: 5,
+    error: 'Un lote tiene de 1 a 50.000 botellas.',
+    convertir: (texto) => (BOTELLAS_REGEX.test(texto) && Number(texto) <= LIMITES.BOTELLAS_MAX ? Number(texto) : null),
+  }),
+  embotellado: campo({
+    etiqueta: 'Fecha de embotellado',
+    type: 'date',
+    descripcion: 'Fecha de embotellado, en formato AAAA-MM-DD. No puede ser futura.',
+    maxlength: 10,
+    error: 'Elige una fecha que exista, desde 1970 y no futura.',
+    convertir: segundosDeFecha,
+  }),
+  certificado: campo({
+    etiqueta: 'Certificado de origen',
+    descripcion: 'Texto del certificado de origen. El contrato guarda solo su hash SHA-256, nunca el texto.',
+    ejemplo: 'Lote: 100 Cabernet 2023',
+    maxlength: LIMITES.CERTIFICADO_MAX,
+    error: 'El certificado lleva de 5 a 512 caracteres, sin caracteres de control.',
+    convertir: (texto) => (texto.length >= LIMITES.CERTIFICADO_MIN && CERTIFICADO_REGEX.test(texto) ? texto : null),
+  }),
+  transportista: direccion('Wallet del transportista', 'Dirección de la wallet del transportista. Debe estar registrada con ese rol.'),
+  aduana: direccion('Wallet de la aduana', 'Dirección de la wallet de la aduana. Debe estar registrada con ese rol.'),
+  distribuidor: direccion('Wallet del distribuidor', 'Dirección de la wallet del distribuidor. Debe estar registrada con ese rol.'),
+  precio: campo({
+    etiqueta: 'Precio (ETH)',
+    descripcion: 'Precio del lote en ETH, mayor que cero. El distribuidor lo deposita al firmar y la viña lo cobra si el lote llega en rango.',
+    ejemplo: '0,001',
+    inputmode: 'decimal',
+    maxlength: 28,
+    error: 'El precio es un número mayor que cero, con hasta 18 decimales.',
+    convertir: weiDeEth,
+  }),
+  temperatura: campo({
+    etiqueta: 'Temperatura (°C)',
+    descripcion: 'Temperatura del contenedor en °C, con un decimal, por ejemplo 14,5. Fuera de 12 a 16 °C el lote queda comprometido.',
+    ejemplo: '14,5',
+    maxlength: 5,
+    error: 'La temperatura va de −30 a 60 °C, con un decimal como máximo.',
+    convertir: decimasDeGrados,
+  }),
+  serial: campo({
+    etiqueta: 'Serial de la botella',
+    descripcion: 'Serial de una botella: el código del lote, un guion y cinco dígitos, por ejemplo GR2023A-00001.',
+    ejemplo: 'GR2023A-00001',
+    maxlength: 26,
+    error: 'El serial es el código del lote, un guion y cinco dígitos.',
+    convertir: mayusculasSi(SERIAL_REGEX),
+  }),
+})
 
-    idLote: crearCampo({
-        nombre: 'idLote',
-        etiqueta: 'ID de lote',
-        type: 'text',
-        inputmode: 'numeric',
-        autocomplete: 'off',
-        maxlength: LIMITES.ID_LOTE_MAX,
-        toolparamdescription: 'Identificador numérico entero positivo del lote registrado en el contrato.',
-        validarEspecifico(texto) {
-            if (!PATRONES.idLote.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'El ID de lote debe ser un número entero positivo sin ceros a la izquierda.',
-                };
-            }
-            return { valido: true, valor: BigInt(texto), error: '' };
-        },
-    }),
-
-    codigo: crearCampo({
-        nombre: 'codigo',
-        etiqueta: 'Código de lote',
-        type: 'text',
-        inputmode: 'text',
-        autocomplete: 'off',
-        maxlength: LIMITES.CODIGO_MAX,
-        normalizar: (v) => normalizarTexto(v).toUpperCase(),
-        toolparamdescription: 'Código alfanumérico único del lote de exportación (ej. WC-2026-001).',
-        validarEspecifico(texto) {
-            if (texto.length < LIMITES.CODIGO_MIN || !PATRONES.codigo.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `El código debe tener entre ${LIMITES.CODIGO_MIN} y ${LIMITES.CODIGO_MAX} caracteres (letras A-Z, números o guiones).`,
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-
-    cepa: crearCampo({
-        nombre: 'cepa',
-        etiqueta: 'Cepa',
-        type: 'text',
-        inputmode: 'text',
-        autocomplete: 'off',
-        maxlength: LIMITES.CEPA_MAX,
-        toolparamdescription: 'Variedad vitivinícola del lote (ej. Cabernet Sauvignon, Carménère).',
-        validarEspecifico(texto) {
-            if (texto.length < LIMITES.CEPA_MIN || !PATRONES.cepa.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `La cepa debe tener entre ${LIMITES.CEPA_MIN} y ${LIMITES.CEPA_MAX} caracteres válidos.`,
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-
-    botellas: crearCampo({
-        nombre: 'botellas',
-        etiqueta: 'Cantidad de botellas',
-        type: 'text',
-        inputmode: 'numeric',
-        autocomplete: 'off',
-        maxlength: 6,
-        toolparamdescription: `Cantidad entera de botellas del lote (entre ${LIMITES.BOTELLAS_MIN} y ${LIMITES.BOTELLAS_MAX}).`,
-        validarEspecifico(texto) {
-            if (!PATRONES.botellas.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'Ingresa una cantidad entera de botellas mayor o igual a 1.',
-                };
-            }
-            const cantidad = Number(texto);
-            if (cantidad < LIMITES.BOTELLAS_MIN || cantidad > LIMITES.BOTELLAS_MAX) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `La cantidad de botellas debe estar entre ${LIMITES.BOTELLAS_MIN} y ${LIMITES.BOTELLAS_MAX}.`,
-                };
-            }
-            return { valido: true, valor: cantidad, error: '' };
-        },
-    }),
-
-    fecha: crearCampo({
-        nombre: 'fecha',
-        etiqueta: 'Fecha de embotellado',
-        type: 'date',
-        inputmode: 'numeric',
-        autocomplete: 'off',
-        maxlength: LIMITES.FECHA_LEN,
-        toolparamdescription: 'Fecha calendario en formato ISO YYYY-MM-DD.',
-        validarEspecifico(texto) {
-            if (
-                texto.length !== LIMITES.FECHA_LEN ||
-                !PATRONES.fecha.test(texto) ||
-                !esFechaCalendarioValida(texto)
-            ) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'Ingresa una fecha válida en formato AAAA-MM-DD.',
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-
-    temperatura: crearCampo({
-        nombre: 'temperatura',
-        etiqueta: 'Temperatura (°C)',
-        type: 'text',
-        inputmode: 'decimal',
-        autocomplete: 'off',
-        maxlength: LIMITES.TEMP_MAX_LEN,
-        toolparamdescription: `Lectura de temperatura en grados Celsius (rango permitido ${LIMITES.TEMP_MIN} a ${LIMITES.TEMP_MAX} °C).`,
-        validarEspecifico(texto) {
-            if (!PATRONES.temperatura.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'Ingresa una temperatura numérica válida con hasta 2 decimales (ej. 14.5).',
-                };
-            }
-            const grados = Number(texto);
-            if (grados < LIMITES.TEMP_MIN || grados > LIMITES.TEMP_MAX) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `La temperatura debe estar entre ${LIMITES.TEMP_MIN} °C y ${LIMITES.TEMP_MAX} °C.`,
-                };
-            }
-
-            const centesimas = Math.round(grados * 100);
-            return { valido: true, valor: centesimas, error: '' };
-        },
-    }),
-
-    precio: crearCampo({
-        nombre: 'precio',
-        etiqueta: 'Precio (ETH)',
-        type: 'text',
-        inputmode: 'decimal',
-        autocomplete: 'off',
-        maxlength: LIMITES.PRECIO_MAX_CHARS,
-        toolparamdescription: 'Monto en ETH mayor a 0 con hasta 8 decimales.',
-        validarEspecifico(texto) {
-            if (!PATRONES.precio.test(texto) || Number(texto) <= 0) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: 'Ingresa un precio en ETH mayor a 0 (hasta 8 decimales).',
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-
-    serial: crearCampo({
-        nombre: 'serial',
-        etiqueta: 'Serial de botella',
-        type: 'text',
-        inputmode: 'text',
-        autocomplete: 'off',
-        maxlength: LIMITES.SERIAL_MAX,
-        normalizar: (v) => normalizarTexto(v).toUpperCase(),
-        toolparamdescription: 'Identificador serial único de una botella perteneciente al lote.',
-        validarEspecifico(texto) {
-            if (texto.length < LIMITES.SERIAL_MIN || !PATRONES.serial.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `El serial debe tener entre ${LIMITES.SERIAL_MIN} y ${LIMITES.SERIAL_MAX} caracteres (A-Z, 0-9, guiones o dos puntos).`,
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-
-    certificado: crearCampo({
-        nombre: 'certificado',
-        etiqueta: 'Texto del certificado',
-        type: 'text',
-        inputmode: 'text',
-        autocomplete: 'off',
-        maxlength: LIMITES.CERTIFICADO_MAX,
-        toolparamdescription: 'Contenido textual del certificado de origen o calidad para calcular su hash SHA-256.',
-        validarEspecifico(texto) {
-            if (texto.length < LIMITES.CERTIFICADO_MIN || !PATRONES.certificado.test(texto)) {
-                return {
-                    valido: false,
-                    valor: texto,
-                    error: `El texto del certificado debe tener entre ${LIMITES.CERTIFICADO_MIN} y ${LIMITES.CERTIFICADO_MAX} caracteres visibles.`,
-                };
-            }
-            return { valido: true, valor: texto, error: '' };
-        },
-    }),
-});
-
-export function validarFormulario(datos, nombresCampos) {
-    const valores = {};
-    const errores = {};
-    let primerError = null;
-
-    for (const nombre of nombresCampos) {
-        const def = CAMPOS[nombre];
-        const resultado = def.validar(datos?.[nombre]);
-        if (!resultado.valido) {
-            errores[nombre] = resultado.error;
-            if (!primerError) {
-                primerError = { campo: nombre, mensaje: resultado.error };
-            }
-        } else {
-            valores[nombre] = resultado.valor;
-        }
-    }
-
-    return {
-        valido: primerError === null,
-        valores,
-        errores,
-        primerError,
-    };
+/** Valida los campos `nombres` de `datos` y dice cuál es el primero con error. */
+export function validarFormulario(datos, nombres) {
+  const valores = {}
+  const errores = {}
+  for (const nombre of nombres) {
+    const { valido, valor, error } = CAMPOS[nombre].validar(datos[nombre])
+    if (valido) valores[nombre] = valor
+    else errores[nombre] = error
+  }
+  return { valores, errores, primerError: Object.keys(errores)[0] ?? null }
 }

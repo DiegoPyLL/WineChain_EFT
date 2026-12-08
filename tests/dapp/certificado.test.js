@@ -1,40 +1,37 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    calcularHashCertificado,
-    hashCertificadoABytes32,
-    verificarCertificado,
-} from '../../src/dapp/certificado.js';
+import { describe, expect, it } from 'vitest'
 
-describe('src/dapp/certificado.js', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
+import { hashCertificado } from '../../src/dapp/certificado.js'
 
-    it('calcula el hash SHA-256 exacto del ejemplo del EP1', async () => {
-        const hash = await calcularHashCertificado('Lote: 100 Cabernet 2023');
-        expect(hash).toBe('653b7e552a36697552f7f09a116553f5cb998d56018fb0ed6b29f519f8fc525e');
-    });
+// El mismo valor que el contrato guarda en la demo de docs/development/despliegue-remix.md.
+const HASH_DEMO = '0x653b7e552a36697552f7f09a116553f5cb998d56018fb0ed6b29f519f8fc525e'
 
-    it('normaliza con NFC y trim antes de calcular el hash', async () => {
-        const h1 = await calcularHashCertificado('Certificado Carménère 2024');
-        const h2 = await calcularHashCertificado('  Certificado Carme\u0301ne\u0300re 2024  ');
-        expect(h1).toBe(h2);
-    });
+describe('hashCertificado', () => {
+  it('da el SHA-256 del certificado de la demo, como bytes32', async () => {
+    expect(await hashCertificado('Lote: 100 Cabernet 2023')).toBe(HASH_DEMO)
+  })
 
-    it('convierte a bytes32 y verifica certificados válidos o alterados', async () => {
-        const texto = 'Lote: 100 Cabernet 2023';
-        const hash = await calcularHashCertificado(texto);
-        const b32 = hashCertificadoABytes32(hash);
-        expect(b32).toBe(`0x${hash}`);
-        expect(hashCertificadoABytes32(b32)).toBe(b32);
+  it('cambia con un solo carácter distinto', async () => {
+    expect(await hashCertificado('Lote: 100 Cabernet 2024')).toBe(
+      '0xc428bf80f105af1aab37999462f60273f49eaafd202d052308713dd91143e772',
+    )
+  })
 
-        await expect(verificarCertificado(texto, b32)).resolves.toBe(true);
-        await expect(verificarCertificado('Lote: 101 Cabernet 2023', b32)).resolves.toBe(false);
-        expect(() => hashCertificadoABytes32('1234')).toThrow();
-    });
+  it('da el mismo hash sin importar los espacios de los bordes', async () => {
+    expect(await hashCertificado('  Lote: 100 Cabernet 2023\n')).toBe(HASH_DEMO)
+  })
 
-    it('lanza error si Web Crypto no está disponible', async () => {
-        vi.stubGlobal('crypto', {});
-        await expect(calcularHashCertificado('Lote: 100 Cabernet 2023')).rejects.toThrow();
-    });
-});
+  it('da el mismo hash con la tilde compuesta o descompuesta (NFC)', async () => {
+    const compuesta = 'Carménère'
+    const descompuesta = 'Carménère'
+    expect(compuesta).not.toBe(descompuesta)
+    expect(await hashCertificado(descompuesta)).toBe(await hashCertificado(compuesta))
+  })
+
+  it('da el SHA-256 conocido del texto vacío', async () => {
+    expect(await hashCertificado('')).toBe('0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+  })
+
+  it('trata el HTML como texto', async () => {
+    expect(await hashCertificado('<script>alert(1)</script>')).toMatch(/^0x[0-9a-f]{64}$/)
+  })
+})

@@ -421,22 +421,22 @@ main {
 
 /* ── DApp (/dapp) ─────────────────────────────────────────────────── */
 
-.wc-dapp__cabecera {
-  padding-block: clamp(2rem, 6vw, 3.5rem) 1rem;
-}
-
-.wc-dapp__subtitulo,
-.wc-ayuda {
-  color: var(--color-texto-secundario);
+/* Lo oculto se oculta aunque su clase le dé otro `display`. */
+[hidden] {
+  display: none !important;
 }
 
 .wc-ayuda {
   font-size: 0.9rem;
+  color: var(--color-texto-secundario);
 }
 
-.wc-seccion {
-  padding-block: 1.5rem;
-  border-top: 1px solid var(--color-borde);
+.wc-aviso {
+  max-width: 65ch;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--color-advertencia);
+  background: var(--color-superficie);
+  border-radius: 0 var(--radio) var(--radio) 0;
 }
 
 .wc-barra-wallet {
@@ -455,21 +455,26 @@ main {
   border-left-color: var(--color-exito);
 }
 
-.wc-dapp__estado-red {
-  flex-basis: 100%;
-  font-family: var(--fuente-mono);
-  font-size: 0.9rem;
+.wc-barra-wallet__texto {
+  flex: 1 1 18rem;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.wc-dapp__estado-red:empty {
-  display: none;
+.wc-barra-wallet .wc-formulario__resultado {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+.wc-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
 }
 
 .wc-formulario,
-.wc-detalle-lote,
-.wc-preview-criptografica,
-.wc-retiro {
+.wc-ficha {
   margin: 0 0 1.25rem;
   padding: 1.25rem;
   background: var(--color-superficie);
@@ -477,16 +482,18 @@ main {
   border-radius: var(--radio);
 }
 
+.wc-rejilla .wc-formulario {
+  margin: 0;
+}
+
+.wc-formulario--ancho {
+  grid-column: 1 / -1;
+}
+
 .wc-formulario__campos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 0 1rem;
-}
-
-.wc-formulario__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
 }
 
 .wc-campo {
@@ -511,6 +518,11 @@ main {
   border-radius: var(--radio);
 }
 
+.wc-campo__input::placeholder {
+  color: var(--color-texto-secundario);
+  opacity: 1;
+}
+
 .wc-campo__input:hover {
   border-color: var(--color-texto-secundario);
 }
@@ -531,17 +543,18 @@ main {
   color: var(--color-error);
 }
 
+.wc-campo__error:empty,
+.wc-formulario__resultado:empty {
+  display: none;
+}
+
 .wc-formulario__resultado {
-  margin-top: 1rem;
+  margin: 1rem 0 0;
   padding: 0.75rem 1rem;
   background: var(--color-fondo);
   border-left: 4px solid var(--color-borde);
   border-radius: 0 var(--radio) var(--radio) 0;
   overflow-wrap: anywhere;
-}
-
-.wc-formulario__resultado:empty {
-  display: none;
 }
 
 .wc-formulario__resultado[data-estado='ok'] {
@@ -556,14 +569,52 @@ main {
   border-left-color: var(--color-error);
 }
 
-.wc-detalle-lote ul,
-.wc-detalle-lote ol {
+.wc-vista-previa {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-fondo);
+  border-radius: var(--radio);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.wc-vista-previa p {
+  margin: 0;
+}
+
+.wc-datos {
+  margin: 0 0 1.5rem;
+}
+
+/* Cada fila pone el valor junto al nombre y, si no cabe, debajo: sin puntos de quiebre. */
+.wc-datos div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.wc-datos dt {
+  flex: 0 0 11rem;
+  font-weight: 600;
+}
+
+.wc-datos dd {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wc-cadena,
+.wc-historial {
   padding-left: 1.25rem;
 }
 
-.wc-preview-criptografica {
-  font-family: var(--fuente-mono);
-  font-size: 0.9rem;
+.wc-cadena li,
+.wc-historial li {
+  margin-bottom: 0.4rem;
   overflow-wrap: anywhere;
 }
 

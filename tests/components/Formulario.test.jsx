@@ -1,90 +1,60 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Formulario } from '../../src/components/Formulario.jsx';
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
 
-describe('src/components/Formulario.jsx', () => {
-    let contenedor;
-    let root;
+import Formulario from '../../src/components/Formulario.jsx'
 
-    beforeEach(() => {
-        contenedor = document.createElement('div');
-        document.body.appendChild(contenedor);
-        root = createRoot(contenedor);
-    });
+const BASE = {
+  accion: 'firmar-acuerdo',
+  titulo: 'Firmar el acuerdo',
+  ayuda: 'Firman el transportista, la aduana y el distribuidor.',
+  toolname: 'firmar_acuerdo',
+  tooldescription: 'Firma el acuerdo de un lote. Responde si la firma quedó registrada.',
+  campos: ['idLote'],
+  boton: 'Firmar',
+}
 
-    afterEach(() => {
-        act(() => {
-            root.unmount();
-        });
-        contenedor.remove();
-        vi.restoreAllMocks();
-    });
+const html = (props = {}) => renderToStaticMarkup(<Formulario {...BASE} {...props} />)
 
-    it('configura atributos WebMCP y omite toolautosubmit en formularios de mutación', () => {
-        const alEnviar = vi.fn((e) => e.preventDefault());
+describe('Formulario', () => {
+  it('se anota para WebMCP con el nombre y la descripción de la herramienta', () => {
+    expect(html()).toMatch(
+      /^<form class="wc-formulario" data-accion="firmar-acuerdo" aria-labelledby="titulo-firmar-acuerdo" noValidate="" toolname="firmar_acuerdo" tooldescription="Firma el acuerdo de un lote. Responde si la firma quedó registrada.">/,
+    )
+  })
 
-        act(() => {
-            root.render(
-                <Formulario
-                    accion="firmar-lote"
-                    toolname="firmar_lote_exportacion"
-                    tooldescription="Firma un lote en la red."
-                    textoBoton="Firmar lote"
-                    campos={['idLote']}
-                    valores={{ idLote: '7' }}
-                    resultado="Listo para firmar"
-                    estadoResultado="ok"
-                    onSubmit={alEnviar}
-                />,
-            );
-        });
+  it('una acción que firma no se envía sola: la envía la persona', () => {
+    expect(html()).not.toContain('toolautosubmit')
+  })
 
-        const form = contenedor.querySelector('form[data-accion="firmar-lote"]');
-        const regionLive = contenedor.querySelector('[data-resultado="firmar-lote"]');
-        const boton = contenedor.querySelector('button[type="submit"]');
+  it('una consulta se puede enviar sola, porque solo lee', () => {
+    expect(html({ consulta: true })).toContain('toolautosubmit=""')
+  })
 
-        expect(form?.getAttribute('toolname')).toBe('firmar_lote_exportacion');
-        expect(form?.getAttribute('tooldescription')).toBe('Firma un lote en la red.');
-        expect(form?.hasAttribute('toolautosubmit')).toBe(false);
-        expect(regionLive?.getAttribute('aria-live')).toBe('polite');
-        expect(regionLive?.textContent).toBe('Listo para firmar');
+  it('se titula con su h3, que también le da nombre al formulario', () => {
+    expect(html()).toContain('<h3 id="titulo-firmar-acuerdo">Firmar el acuerdo</h3>')
+    expect(html()).toContain('<p class="wc-ayuda">Firman el transportista, la aduana y el distribuidor.</p>')
+  })
 
-        act(() => {
-            boton?.click();
-        });
-        expect(alEnviar).toHaveBeenCalledTimes(1);
-    });
+  it('pinta sus campos con ids propios del formulario', () => {
+    expect(html({ campos: ['idLote', 'serial'] })).toContain('id="firmar-acuerdo-idLote"')
+    expect(html({ campos: ['idLote', 'serial'] })).toContain('id="firmar-acuerdo-serial"')
+  })
 
-    it('incluye toolautosubmit="true" cuando esConsulta es true y permite cambios en campos', () => {
-        const alCambiar = vi.fn();
+  it('tiene un botón de envío y una región que anuncia el resultado', () => {
+    expect(html()).toContain('<button type="submit" class="wc-boton">Firmar</button>')
+    expect(html()).toContain('<p class="wc-formulario__resultado" data-resultado="firmar-acuerdo" role="status" aria-live="polite"></p>')
+  })
 
-        act(() => {
-            root.render(
-                <Formulario
-                    accion="consultar-lote"
-                    toolname="consultar_estado_lote"
-                    tooldescription="Consulta el estado de un lote."
-                    esConsulta
-                    textoBoton="Consultar lote"
-                    campos={['idLote']}
-                    onChangeCampo={alCambiar}
-                />,
-            );
-        });
+  it('el formulario ancho ocupa toda la fila', () => {
+    expect(html({ ancho: true })).toMatch(/^<form class="wc-formulario wc-formulario--ancho"/)
+  })
 
-        const form = contenedor.querySelector('form[data-accion="consultar-lote"]');
-        const input = contenedor.querySelector('input[name="idLote"]');
+  it('pone el contenido extra antes del botón', () => {
+    const conExtra = html({ children: <p data-extra="">extra</p> })
+    expect(conExtra.indexOf('data-extra')).toBeLessThan(conExtra.indexOf('<button'))
+  })
 
-        expect(form?.getAttribute('toolautosubmit')).toBe('true');
-
-        act(() => {
-            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-            setter?.call(input, '12');
-            input?.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        expect(alCambiar).toHaveBeenCalledWith('idLote', '12');
-    });
-});
+  it('escapa los textos', () => {
+    expect(html({ titulo: '<script>alert(1)</script>' })).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+  })
+})

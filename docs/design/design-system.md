@@ -96,7 +96,7 @@ Solo fuentes del sistema: cero descargas y cero salto de maquetación.
 
 ### Campos (`.wc-campo`)
 
-Etiqueta visible en 600; campo de 44 px de alto, 16 px de letra y borde `borde`. En hover el borde pasa a `texto-secundario`. Con error: `aria-invalid="true"`, borde de 2 px en `error` y el mensaje en texto debajo (`.wc-campo__error`, con `role="alert"`). Nunca solo color.
+Etiqueta visible en 600; campo de 44 px de alto, 16 px de letra y borde `borde`. En hover el borde pasa a `texto-secundario`. Con error: `aria-invalid="true"`, borde de 2 px en `error` y el mensaje en texto debajo (`.wc-campo__error`, con `role="alert"`). Nunca solo color. El ejemplo (`placeholder`) va en `texto-secundario`, que cumple el contraste. El rol es una lista (`select`) con el mismo estilo que un campo.
 
 ### Tarjetas y cifras (`.tarjeta`, `.cifra`)
 
@@ -109,6 +109,22 @@ Franja izquierda de 4 px según `data-estado`: `ok` en éxito, `pendiente` en ad
 ### Barra de la wallet (`.wc-barra-wallet`)
 
 Franja izquierda en `borde` en modo espectador y en `exito` con la wallet conectada (`data-estado-wallet`).
+
+### Formularios de la DApp (`.wc-formulario`, `.wc-rejilla`)
+
+Tarjeta de superficie, como `.tarjeta`, con su `h3`, una línea de ayuda que dice qué wallet firma, los campos, el botón y el resultado. Van en una rejilla `repeat(auto-fit, minmax(min(100%, 20rem), 1fr))`: más ancha que la de las tarjetas porque los campos necesitan espacio. Crear un lote ocupa la fila completa (`--ancho`).
+
+### Ficha del lote (`.wc-ficha`, `.wc-datos`)
+
+Tarjeta de superficie. Cada dato es una fila con su nombre en 600 y el valor al lado; si no cabe, el valor baja, sin puntos de quiebre. Los hashes van en `code` y se cortan en cualquier carácter para no desbordar.
+
+### Aviso (`.wc-aviso`)
+
+Franja izquierda de 4 px en `advertencia` sobre superficie, con el texto que explica: sin contrato desplegado, la DApp lo dice en vez de fallar en silencio.
+
+### Vista previa (`.wc-vista-previa`)
+
+Fondo `fondo` dentro de la tarjeta, letra de 0,9 rem: el hash y la raíz de Merkle que se van a firmar, antes de firmarlos.
 
 ---
 

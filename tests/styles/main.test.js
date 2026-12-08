@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+
+import Dapp from '../../src/paginas/Dapp.jsx'
 
 const css = readFileSync(new URL('../../src/styles/main.css', import.meta.url), 'utf8')
 
@@ -194,28 +198,20 @@ describe('estados de los controles', () => {
 })
 
 describe('clases de la DApp', () => {
-  it.each([
-    'wc-dapp__cabecera',
-    'wc-dapp__subtitulo',
-    'wc-dapp__estado-red',
-    'wc-seccion',
-    'wc-barra-wallet',
-    'wc-formulario',
-    'wc-formulario__campos',
-    'wc-formulario__acciones',
-    'wc-formulario__resultado',
-    'wc-campo',
-    'wc-campo__etiqueta',
-    'wc-campo__input',
-    'wc-campo__error',
-    'wc-boton',
-    'wc-boton--secundario',
-    'wc-ayuda',
-    'wc-retiro',
-    'wc-detalle-lote',
-    'wc-preview-criptografica',
-  ])('tiene estilo para .%s', (clase) => {
-    expect(css).toMatch(new RegExp(`\\.${clase}[\\s,:{\\[]`))
+  const html = renderToStaticMarkup(createElement(Dapp))
+  const enHtml = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap(([, clases]) => clases.split(' ')).filter((c) => c.startsWith('wc-')))
+  const enCss = new Set([...css.matchAll(/\.(wc-[\w-]+)/g)].map(([, clase]) => clase))
+
+  it('la página usa clases de la DApp', () => {
+    expect(enHtml.size).toBeGreaterThan(10)
+  })
+
+  it.each([...enHtml])('.%s tiene estilo', (clase) => {
+    expect(enCss.has(clase)).toBe(true)
+  })
+
+  it.each([...enCss])('.%s se usa en la página: no hay estilos muertos', (clase) => {
+    expect(enHtml.has(clase)).toBe(true)
   })
 })
 

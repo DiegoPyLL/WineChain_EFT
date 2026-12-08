@@ -43,7 +43,7 @@ La pauta pide un resumen o *abstract* de 200 palabras. Se escribe **al final**, 
 4. **Resultados:** las cifras de 1.4.C (pruebas, cobertura, tamaño, gas por lote) y el despliegue en Sepolia.
 5. **Hallazgo principal:** la idea central de la conclusión (1.5).
 
-Datos que conviene usar: 169 pruebas del contrato, 100 % de cobertura, 22.393 bytes (bajo el límite de 24.576), 896.279 de gas por lote completo. **Confirmar las cifras finales con Diego antes de escribir.**
+Datos que conviene usar (comprobados el 08-12-2026): 169 pruebas del contrato con el 100 % de cobertura, más 12 que recorren el acuerdo con la DApp sobre el contrato compilado; 22.393 bytes (bajo el límite de 24.576); 896.279 de gas por lote completo. La dirección del contrato en Sepolia, cuando esté desplegado.
 
 ---
 
@@ -128,13 +128,16 @@ La pauta pide «implementación de la tecnología, ruta técnica de la toma de d
 - [ ] Una lectura en rango y una fuera de rango (`FallaTermica`, con el responsable).
 - [ ] `LoteEntregado` y el pago a la viña.
 - [ ] `marcarVendida` correcta y la segunda venta revirtiendo con `BotellaYaVendida`.
-- [ ] La DApp en `/dapp` con la wallet conectada y un lote consultado.
+- [ ] La DApp en `/dapp` con la wallet conectada y la ficha de un lote: estado, cadena con las firmas e historial.
+- [ ] La DApp verificando una botella original, y la segunda venta rechazada con su mensaje.
+- [ ] La DApp verificando el certificado de origen: el hash coincide, y con un carácter cambiado ya no.
 
 ### C. Evaluación
 
 La pauta pide «evaluación de la implementación». Fuente: contrato-winechain.md §§ 3, 4 y 5.
 
-- **Pruebas:** 169 del contrato y las del sitio; 100 % de cobertura; casos límite y hostiles; contrato malicioso.
+- **Pruebas:** 169 del contrato, 12 de la DApp contra el contrato compilado ([ADR 0008](../../architecture/decisions/0008-la-dapp-se-prueba-contra-el-contrato-compilado.md)) y las del sitio; 100 % de cobertura; casos límite y hostiles; contrato malicioso.
+- **Riesgos y sostenibilidad del modelo de tokens:** [riesgos-y-oportunidades.md](../riesgos-y-oportunidades.md).
 - **Seguridad:** la tabla de riesgos y mitigaciones, y los riesgos residuales (oráculo de confianza, consorcio de una sola dirección, una oferta no prueba la entrega física).
 - **Costos:** tabla de gas por función, costo de un lote completo y comparación con un NFT por botella.
 - **Tamaño:** 22.393 bytes, bajo el límite de EIP-170, sin optimizador.

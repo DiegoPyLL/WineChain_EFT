@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import Dapp from '../src/paginas/Dapp.jsx'
 
 describe('main', () => {
   beforeEach(() => {
@@ -23,24 +27,18 @@ describe('main', () => {
     expect(document.getElementById('root').innerHTML).toBe('')
   })
 
-  it('no inicializa la DApp cuando no existe [data-dapp] en el DOM', async () => {
+  it('sin [data-dapp] no monta la DApp', async () => {
     vi.stubEnv('DEV', false)
     const { montarDappSiExiste } = await import('../src/main.js')
-    expect(montarDappSiExiste()).toBeNull()
+    expect(await montarDappSiExiste()).toBeNull()
   })
 
-  it('inicializa la DApp cuando existe [data-dapp] en el DOM', async () => {
+  it('con [data-dapp] carga la DApp y la monta en modo espectador', async () => {
     vi.stubEnv('DEV', false)
-    document.body.innerHTML = `
-      <main data-dapp="winechain" data-red="sepolia">
-        <div data-estado-wallet="espectador"><span data-wallet-modo></span></div>
-      </main>
-    `
+    document.body.innerHTML = renderToStaticMarkup(createElement(Dapp))
     const { montarDappSiExiste } = await import('../src/main.js')
-    const instancia = montarDappSiExiste()
 
-    expect(instancia).not.toBeNull()
-    expect(document.querySelector('[data-wallet-modo]')?.textContent).toContain('espectador')
-    instancia?.destruir()
+    expect(await montarDappSiExiste()).toEqual({ red: 'sepolia', contrato: `0x${'0'.repeat(40)}` })
+    expect(document.querySelector('[data-estado-wallet]').dataset.estadoWallet).toBe('espectador')
   })
 })

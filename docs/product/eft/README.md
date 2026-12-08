@@ -15,8 +15,8 @@ Todo lo que pide la Evaluación Final Transversal de BCY0010 y lo que el equipo 
 
 | Documento | Contenido |
 | --- | --- |
-| [`matriz-rubrica.md`](matriz-rubrica.md) | Cada indicador con su peso, lo que pide el 100 % y dónde está la evidencia |
-| [`validacion-rubrica.md`](validacion-rubrica.md) | Validación final de cada indicador, con nivel esperado y brecha |
+| [`matriz-rubrica.md`](matriz-rubrica.md) | Cada indicador con su peso, lo que pide el 100 %, dónde está la evidencia y qué falta para entregar |
+| [`../riesgos-y-oportunidades.md`](../riesgos-y-oportunidades.md) | Riesgos, oportunidades, propiedad intelectual y sostenibilidad del modelo de tokens (IE8) |
 
 ## Informe y pitch
 

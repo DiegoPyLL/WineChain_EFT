@@ -1,45 +1,71 @@
-import { describe, expect, it } from 'vitest';
-import { Contract, JsonRpcProvider } from 'ethers';
-import {
-    ABI_WINECHAIN,
-    Estado,
-    NOMBRES_ESTADO,
-    NOMBRES_ROL,
-    REDES,
-    Rol,
-    conectarContrato,
-    redPorChainId,
-} from '../../src/dapp/contrato.js';
+import { JsonRpcProvider } from 'ethers'
+import { describe, expect, it } from 'vitest'
 
-describe('src/dapp/contrato.js', () => {
-    it('expone enums, catálogos de red y ABI legible sin vacío', () => {
-        expect(Estado.Creado).toBe(0);
-        expect(NOMBRES_ESTADO[Estado.Vendido]).toBe('Vendido');
-        expect(Rol.Vina).toBe(1);
-        expect(NOMBRES_ROL[Rol.Oraculo]).toBe('Oraculo');
-        expect(REDES.sepolia.rpcUrl).toBe('https://ethereum-sepolia-rpc.publicnode.com');
-        expect(REDES.local.chainId).toBe(31337);
-        expect(ABI_WINECHAIN.length).toBeGreaterThan(0);
-    });
+import { ABI, INTERFAZ, conectarContrato } from '../../src/dapp/contrato.js'
 
-    it('resuelve redes por chainId numérico, bigint, hex o devuelve null si es desconocido', () => {
-        expect(redPorChainId(11155111)).toEqual(REDES.sepolia);
-        expect(redPorChainId(11155111n)).toEqual(REDES.sepolia);
-        expect(redPorChainId('0xaa36a7')).toEqual(REDES.sepolia);
-        expect(redPorChainId(31337)).toEqual(REDES.local);
-        expect(redPorChainId(1)).toBeNull();
-        expect(redPorChainId(null)).toBeNull();
-        expect(redPorChainId(Number.MAX_SAFE_INTEGER + 10)).toBeNull();
-    });
+// Que cada fragmento exista igual en el contrato compilado lo prueba Hardhat en
+// tests/contracts/dapp.test.js. Aquí, lo que usa la DApp.
 
-    it('conecta el contrato con dirección válida y rechaza runner o dirección inválidos', () => {
-        const provider = new JsonRpcProvider('http://127.0.0.1:8545', 31337, { staticNetwork: true });
-        const dir = '0x2222222222222222222222222222222222222222';
-        const contrato = conectarContrato(provider, { direccion: dir });
-        expect(contrato).toBeInstanceOf(Contract);
-        expect(contrato.target).toBe(dir);
+const DIRECCION = '0x5FbDB2315678afecb367f032d93F642f64180aa3'
 
-        expect(() => conectarContrato(null, { direccion: dir })).toThrow();
-        expect(() => conectarContrato(provider, { direccion: '0xinvalid' })).toThrow();
-    });
-});
+describe('ABI', () => {
+  it.each([
+    'registrarParticipante',
+    'crearLote',
+    'firmar',
+    'entregarCustodia',
+    'recibirCustodia',
+    'registrarTemperatura',
+    'reclamarTimeout',
+    'marcarVendida',
+    'retirar',
+    'lote',
+    'verificarBotella',
+    'rolDe',
+    'pendientes',
+    'consorcio',
+    'bloqueDespliegue',
+  ])('declara la función %s', (nombre) => {
+    expect(INTERFAZ.getFunction(nombre)).not.toBeNull()
+  })
+
+  it('solo firmar acepta ETH: es el depósito del distribuidor', () => {
+    const pagables = INTERFAZ.fragments.filter((f) => f.type === 'function' && f.payable).map((f) => f.name)
+    expect(pagables).toEqual(['firmar'])
+  })
+
+  it('las consultas son view: no cuestan gas', () => {
+    for (const nombre of ['lote', 'verificarBotella', 'rolDe', 'pendientes', 'consorcio', 'bloqueDespliegue']) {
+      expect(INTERFAZ.getFunction(nombre).constant, nombre).toBe(true)
+    }
+  })
+
+  it('cada evento de un lote lleva su id como primer parámetro indexado, para filtrar el historial', () => {
+    INTERFAZ.forEachEvent((evento) => {
+      expect(evento.inputs[0].name, evento.name).toBe('loteId')
+      expect(evento.inputs[0].indexed, evento.name).toBe(true)
+    })
+  })
+
+  it('decodifica un error del contrato con sus argumentos', () => {
+    const datos = INTERFAZ.encodeErrorResult('MontoIncorrecto', [10n ** 15n])
+    const error = INTERFAZ.parseError(datos)
+    expect(error.name).toBe('MontoIncorrecto')
+    expect(error.args[0]).toBe(10n ** 15n)
+  })
+
+  it('no se puede modificar', () => {
+    expect(Object.isFrozen(ABI)).toBe(true)
+  })
+})
+
+describe('conectarContrato', () => {
+  it('apunta a la dirección con el ABI de la DApp y el proveedor dado', async () => {
+    const proveedor = new JsonRpcProvider('http://127.0.0.1:8545', 31337, { staticNetwork: true })
+    const contrato = conectarContrato(DIRECCION, proveedor)
+    expect(await contrato.getAddress()).toBe(DIRECCION)
+    expect(contrato.runner).toBe(proveedor)
+    expect(contrato.interface.fragments).toHaveLength(ABI.length)
+    proveedor.destroy()
+  })
+})

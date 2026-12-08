@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { REDES } from '../../src/dapp/redes.js'
 import { CABECERAS } from '../../src/lib/seguridad.js'
 
 const politica = Object.fromEntries(
@@ -68,5 +69,11 @@ describe('Content-Security-Policy', () => {
 
   it('no usa comodines en ninguna directiva', () => {
     expect(CABECERAS['Content-Security-Policy']).not.toMatch(/(^|[ ])\*(?=[ ;]|$)/)
+  })
+})
+
+describe('connect-src', () => {
+  it('solo permite el propio origen y el RPC con que la DApp lee Sepolia', () => {
+    expect(politica['connect-src']).toEqual(["'self'", REDES.sepolia.rpcUrl])
   })
 })

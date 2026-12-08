@@ -1,79 +1,55 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Campo } from '../../src/components/Campo.jsx';
-import { CAMPOS } from '../../src/lib/campos.js';
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
 
-describe('src/components/Campo.jsx', () => {
-    let contenedor;
-    let root;
+import Campo from '../../src/components/Campo.jsx'
+import { CAMPOS } from '../../src/lib/campos.js'
 
-    beforeEach(() => {
-        contenedor = document.createElement('div');
-        document.body.appendChild(contenedor);
-        root = createRoot(contenedor);
-    });
+const html = (nombre) => renderToStaticMarkup(<Campo nombre={nombre} formulario="crear-lote" />)
 
-    afterEach(() => {
-        act(() => {
-            root.unmount();
-        });
-        contenedor.remove();
-        vi.restoreAllMocks();
-    });
+describe('Campo', () => {
+  it('une la etiqueta visible con su campo por el id', () => {
+    expect(html('codigo')).toContain('<label class="wc-campo__etiqueta" for="crear-lote-codigo">Código del lote</label>')
+    expect(html('codigo')).toContain('id="crear-lote-codigo"')
+  })
 
-    it('renderiza etiqueta, input y atributos desde CAMPOS sin error inicial', () => {
-        act(() => {
-            root.render(<Campo campo="codigo" valor="WC-01" onChange={() => {}} />);
-        });
+  it('lleva el contrato del campo: nombre, tipo, largo, teclado y ejemplo', () => {
+    const codigo = html('botellas')
+    expect(codigo).toContain('name="botellas"')
+    expect(codigo).toContain('type="text"')
+    expect(codigo).toContain('maxLength="5"')
+    expect(codigo).toContain('inputMode="numeric"')
+    expect(codigo).toContain('placeholder="4"')
+    expect(codigo).toContain('required=""')
+  })
 
-        const etiqueta = contenedor.querySelector('label');
-        const input = contenedor.querySelector('input');
+  it('describe el campo a un agente (WebMCP) con el texto del contrato', () => {
+    expect(html('serial')).toContain(`toolparamdescription="${CAMPOS.serial.descripcion}"`)
+  })
 
-        expect(etiqueta?.textContent).toContain(CAMPOS.codigo.etiqueta);
-        expect(input).not.toBeNull();
-        expect(input?.getAttribute('name')).toBe('codigo');
-        expect(input?.getAttribute('maxLength')).toBe(String(CAMPOS.codigo.maxlength));
-        expect(input?.getAttribute('toolparamdescription')).toBe(CAMPOS.codigo.toolparamdescription);
-        expect(input?.getAttribute('aria-invalid')).toBe('false');
-        expect(contenedor.querySelector('[role="alert"]')).toBeNull();
-    });
+  it('anuncia el error en un párrafo vacío enlazado al campo', () => {
+    const codigo = html('cepa')
+    expect(codigo).toContain('aria-describedby="crear-lote-cepa-error"')
+    expect(codigo).toContain('<p class="wc-campo__error" id="crear-lote-cepa-error" role="alert"></p>')
+  })
 
-    it('muestra mensaje de error accesible (aria-invalid y role="alert") y dispara onChange', () => {
-        const alCambiar = vi.fn();
-        act(() => {
-            root.render(
-                <Campo
-                    campo="codigo"
-                    valor="X"
-                    error="El código es demasiado corto."
-                    onChange={alCambiar}
-                />,
-            );
-        });
+  it('no autocompleta ni corrige la ortografía de códigos y direcciones', () => {
+    expect(html('transportista')).toContain('autoComplete="off"')
+    expect(html('transportista')).toContain('spellCheck="false"')
+  })
 
-        const input = contenedor.querySelector('input');
-        const alerta = contenedor.querySelector('[role="alert"]');
+  it('la fecha usa el selector de fecha del sistema', () => {
+    expect(html('embotellado')).toContain('type="date"')
+  })
 
-        expect(input?.getAttribute('aria-invalid')).toBe('true');
-        expect(input?.getAttribute('aria-describedby')).toBe(alerta?.id);
-        expect(alerta?.textContent).toBe('El código es demasiado corto.');
+  it('el rol es una lista con sus opciones, la viña primero', () => {
+    const rol = html('rol')
+    expect(rol).toMatch(/^<div class="wc-campo"><label[^>]*>Rol<\/label><select /)
+    expect(rol).toContain('<option value="1">Viña</option>')
+    expect(rol.indexOf('value="1"')).toBeLessThan(rol.indexOf('value="0"'))
+    expect(rol).not.toContain('<input')
+  })
 
-        act(() => {
-            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-            setter?.call(input, 'WC-2026');
-            input?.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        expect(alCambiar).toHaveBeenCalledTimes(1);
-    });
-
-    it('lanza error claro si se solicita un campo inexistente', () => {
-        expect(() => {
-            act(() => {
-                root.render(<Campo campo="campoInexistente" />);
-            });
-        }).toThrow(/no registrado en CAMPOS/i);
-    });
-});
+  it('falla al construir si el campo no tiene contrato', () => {
+    expect(() => html('intruso')).toThrow('Campo sin contrato en lib/campos.js: intruso')
+  })
+})

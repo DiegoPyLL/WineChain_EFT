@@ -23,7 +23,9 @@ Elección de framework, base de datos o proveedor · estrategia de renderizado (
 | [0001](0001-stack-web-react-y-vite-prerenderizados.md) | Stack web: React y Vite, prerenderizados a HTML estático | Aceptada |
 | [0002](0002-sepolia-para-la-demo-y-besu-en-produccion.md) | Sepolia para la demo y Besu permisionado en producción | Aceptada |
 | [0003](0003-hardhat-para-pruebas-y-remix-para-desplegar.md) | Hardhat para las pruebas y Remix para desplegar | Aceptada |
-| [0004](0004-dapp-en-sitio-estatico-y-webmcp.md) | La DApp en el mismo sitio estático, con WebMCP | Aceptada |
+| [0004](0004-dapp-en-sitio-estatico-y-webmcp.md) | La DApp en el mismo sitio estático, con WebMCP | Aceptada; el punto 3, reemplazado por 0009 |
 | [0005](0005-pagos-push-con-respaldo-pull.md) | Pagos push con respaldo pull | Aceptada |
 | [0006](0006-pruebas-sin-red-y-mock-eip1193.md) | Pruebas de la DApp sin red, con un mock EIP-1193 | Aceptada |
 | [0007](0007-sin-datos-personales-en-la-cadena.md) | Ningún dato personal en la cadena: solo hashes y direcciones | Aceptada |
+| [0008](0008-la-dapp-se-prueba-contra-el-contrato-compilado.md) | La DApp se prueba contra el contrato compilado | Aceptada |
+| [0009](0009-rpc-de-lectura-con-historial-completo.md) | RPC de lectura con historial completo | Aceptada |

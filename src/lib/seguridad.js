@@ -9,10 +9,10 @@
  * - `style-src 'unsafe-inline'`: el CSS va incrustado en el HTML para no bloquear
  *   el primer pintado.
  * - `img-src data:`: los SVG pequeños pueden ir en línea.
- * - `connect-src`: habilita el RPC público de Ethereum Sepolia para el modo
- *   espectador y consultas de lectura sin wallet.
+ * - `connect-src`: el RPC de Sepolia con que la DApp lee sin wallet (modo
+ *   espectador). Sale de dapp/redes.js, para que los dos no se separen.
  */
-const RPC_SEPOLIA_PUBLICO = 'https://ethereum-sepolia-rpc.publicnode.com'
+import { REDES } from '../dapp/redes.js'
 
 const POLITICA = [
   "default-src 'self'",
@@ -20,7 +20,7 @@ const POLITICA = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  `connect-src 'self' ${RPC_SEPOLIA_PUBLICO}`,
+  `connect-src 'self' ${REDES.sepolia.rpcUrl}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

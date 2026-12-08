@@ -1,78 +1,30 @@
-import { StandardMerkleTree } from '@openzeppelin/merkle-tree';
-import { CAMPOS, normalizarTexto } from '../lib/campos.js';
+import { StandardMerkleTree } from '@openzeppelin/merkle-tree'
 
-export const TIPO_HOJA_MERKLE = ['string'];
+/** Los seriales de un lote, como los arma la viña: `<codigo>-00001` … `<codigo>-NNNNN`. */
+export const seriales = (codigo, botellas) =>
+  Array.from({ length: botellas }, (_, i) => `${codigo}-${String(i + 1).padStart(5, '0')}`)
 
-export function seriales(codigo, cantidadBotellas) {
-    const validacionCodigo = CAMPOS.codigo.validar(codigo);
-    if (!validacionCodigo.valido) {
-        throw new Error(validacionCodigo.error);
-    }
+const arboles = new Map()
 
-    const validacionCantidad = CAMPOS.botellas.validar(cantidadBotellas);
-    if (!validacionCantidad.valido) {
-        throw new Error(validacionCantidad.error);
-    }
-
-    const total = Number(validacionCantidad.valor);
-    const ancho = String(total).length;
-    const lista = [];
-
-    for (let i = 1; i <= total; i += 1) {
-        const correlativo = String(i).padStart(ancho, '0');
-        lista.push(`${validacionCodigo.valor}:${correlativo}`);
-    }
-
-    return lista;
+/**
+ * El árbol de Merkle de un lote: el mismo `StandardMerkleTree` de tipo `string` que
+ * verifica el contrato con `MerkleProof`. Se arma una vez por lote y se guarda,
+ * porque con 50.000 botellas tarda unos segundos.
+ */
+export function arbolDe(codigo, botellas) {
+  const clave = `${codigo}|${botellas}`
+  if (!arboles.has(clave)) {
+    arboles.set(clave, StandardMerkleTree.of(seriales(codigo, botellas).map((serial) => [serial]), ['string']))
+  }
+  return arboles.get(clave)
 }
 
-export function crearArbolSeriales(listaSeriales) {
-    if (!Array.isArray(listaSeriales) || listaSeriales.length === 0) {
-        throw new Error('Se requiere al menos un serial para construir el árbol de Merkle.');
-    }
-
-    const hojas = listaSeriales.map((item) => {
-        const validacion = CAMPOS.serial.validar(item);
-        if (!validacion.valido) {
-            throw new Error(validacion.error);
-        }
-        return [validacion.valor];
-    });
-
-    return StandardMerkleTree.of(hojas, TIPO_HOJA_MERKLE);
-}
-
-export function obtenerRaizMerkle(listaSeriales) {
-    const arbol = crearArbolSeriales(listaSeriales);
-    return arbol.root;
-}
-
-export function obtenerPruebaSerial(listaSeriales, serialBuscado) {
-    const validacion = CAMPOS.serial.validar(serialBuscado);
-    if (!validacion.valido) {
-        throw new Error(validacion.error);
-    }
-
-    const arbol = crearArbolSeriales(listaSeriales);
-    for (const [indice, valor] of arbol.entries()) {
-        if (valor[0] === validacion.valor) {
-            return arbol.getProof(indice);
-        }
-    }
-
-    throw new Error(`El serial "${validacion.valor}" no pertenece al lote.`);
-}
-
-export function verificarSerialEnArbol(raizMerkle, serialBuscado, prueba) {
-    const raizLimpia = normalizarTexto(raizMerkle);
-    const validacion = CAMPOS.serial.validar(serialBuscado);
-    if (!raizLimpia || !validacion.valido || !Array.isArray(prueba)) {
-        return false;
-    }
-
-    try {
-        return StandardMerkleTree.verify(raizLimpia, TIPO_HOJA_MERKLE, [validacion.valor], prueba);
-    } catch {
-        return false;
-    }
+/**
+ * La prueba de Merkle de `serial` en el lote. Si el serial no es del lote no hay
+ * prueba posible: se devuelve una vacía y es el contrato quien lo rechaza.
+ */
+export function pruebaDe(codigo, botellas, serial) {
+  const prefijo = `${codigo}-`
+  const numero = serial.startsWith(prefijo) ? Number(serial.slice(prefijo.length)) : 0
+  return numero >= 1 && numero <= botellas ? arbolDe(codigo, botellas).getProof(numero - 1) : []
 }

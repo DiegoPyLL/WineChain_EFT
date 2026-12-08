@@ -1,91 +1,97 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Dapp } from '../../src/paginas/Dapp.jsx';
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
 
-describe('src/paginas/Dapp.jsx', () => {
-    let contenedor;
-    let root;
+import { CONFIG_DEFECTO, contratoConfigurado } from '../../src/dapp/config.js'
+import Dapp, { CONSULTA, OPERACIONES, VERIFICACIONES } from '../../src/paginas/Dapp.jsx'
 
-    beforeEach(() => {
-        contenedor = document.createElement('div');
-        document.body.appendChild(contenedor);
-        root = createRoot(contenedor);
-    });
+const html = renderToStaticMarkup(<Dapp />)
+const formularios = [...html.matchAll(/<form [^>]*>/g)].map(([etiqueta]) => etiqueta)
+const atributo = (etiqueta, nombre) => etiqueta.match(new RegExp(`${nombre}="([^"]*)"`))?.[1]
+const SNAKE_CASE_CON_VERBO = /^(?:consultar|verificar|registrar|crear|firmar|entregar|recibir|vender|reclamar)(?:_[a-z]+)+$/
 
-    afterEach(() => {
-        act(() => {
-            root.unmount();
-        });
-        contenedor.remove();
-        vi.restoreAllMocks();
-    });
+describe('Dapp', () => {
+  it('va dentro del marco del sitio y lleva el atributo que monta la DApp', () => {
+    expect(html).toContain('<main id="contenido"><div data-dapp="">')
+    expect(html).toContain('<footer class="pie">')
+  })
 
-    it('renderiza secciones clave, modo espectador inicial y formularios de acción/consulta', () => {
-        act(() => {
-        root.render(<Dapp />);
-        });
+  it('tiene un único h1, el de su portada', () => {
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1)
+    expect(html).toMatch(/<section class="portada"><h1>[^<]+<\/h1>/)
+  })
 
-        const main = contenedor.querySelector('main[data-dapp="winechain"]');
-        expect(main).not.toBeNull();
-        expect(contenedor.querySelector('[data-estado-wallet]')?.getAttribute('data-estado-wallet')).toBe(
-            'espectador',
-        );
-        expect(contenedor.querySelector('[data-accion="conectar-wallet"]')).not.toBeNull();
-        expect(contenedor.querySelector('[data-accion="retirar-fondos"]')).not.toBeNull();
+  it('no salta niveles de título', () => {
+    const niveles = [...html.matchAll(/<h([1-6])[ >]/g)].map(([, n]) => Number(n))
+    for (let i = 1; i < niveles.length; i++) {
+      expect(niveles[i] - niveles[i - 1]).toBeLessThanOrEqual(1)
+    }
+  })
 
-        const accionesEsperadas = [
-            'registrar-participante',
-            'aceptar-terminos',
-            'crear-lote',
-            'firmar-lote',
-            'transferir-custodia',
-            'reportar-oraculo',
-            'vender-lote',
-            'consultar-lote',
-            'verificar-botella',
-            'verificar-certificado',
-        ];
+  it('cada id es único', () => {
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
 
-        for (const accion of accionesEsperadas) {
-            expect(contenedor.querySelector(`form[data-accion="${accion}"]`)).not.toBeNull();
-        }
+  it('lista las once acciones del acuerdo, una por formulario', () => {
+    const acciones = [CONSULTA, ...VERIFICACIONES, ...OPERACIONES].map(({ accion }) => accion)
+    expect(formularios.map((etiqueta) => atributo(etiqueta, 'data-accion'))).toEqual(acciones)
+    expect(acciones).toHaveLength(11)
+  })
 
-        expect(contenedor.querySelector('[data-lote-estado]')).not.toBeNull();
-        expect(contenedor.querySelector('[data-lote-custodio]')).not.toBeNull();
-        expect(contenedor.querySelector('[data-lote-firmas]')).not.toBeNull();
-        expect(contenedor.querySelector('[data-lote-lecturas]')).not.toBeNull();
-        expect(contenedor.querySelector('[data-lote-eventos]')).not.toBeNull();
-    });
+  it.each(formularios.map((etiqueta) => [atributo(etiqueta, 'data-accion'), etiqueta]))(
+    '%s se anota para WebMCP con un nombre en snake_case con verbo y una descripción de lo que responde',
+    (_accion, etiqueta) => {
+      expect(atributo(etiqueta, 'toolname')).toMatch(SNAKE_CASE_CON_VERBO)
+      expect(atributo(etiqueta, 'tooldescription')).toMatch(/Responde /)
+    },
+  )
 
-    it('actualiza en vivo el hash SHA-256 y la raíz de Merkle al completar código, botellas y certificado', async () => {
-        act(() => {
-            root.render(<Dapp />);
-        });
+  it('solo las consultas se envían solas: las acciones que firman las envía la persona', () => {
+    const automaticas = formularios.filter((etiqueta) => etiqueta.includes('toolautosubmit')).map((e) => atributo(e, 'data-accion'))
+    expect(automaticas).toEqual(['consultar-lote', 'verificar-botella', 'verificar-certificado'])
+  })
 
-        const inputCodigo = contenedor.querySelector('input[name="codigo"]');
-        const inputBotellas = contenedor.querySelector('input[name="botellas"]');
-        const inputCertificado = contenedor.querySelector('input[name="certificado"]');
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  it('cada acción que firma dice quién la firma', () => {
+    for (const { accion, ayuda } of OPERACIONES) {
+      expect(ayuda, accion).toMatch(/^(?:Firma |Firman |Lo puede firmar cualquiera)/)
+    }
+  })
 
-        await act(async () => {
-            setter?.call(inputCodigo, 'WC-2026-01');
-            inputCodigo?.dispatchEvent(new Event('change', { bubbles: true }));
+  it('cada campo tiene etiqueta visible y descripción para agentes', () => {
+    const campos = [...html.matchAll(/<(?:input|select) ([^>]*)>/g)].map(([, atributos]) => atributos)
+    expect(campos.length).toBeGreaterThan(20)
+    for (const campo of campos) {
+      const id = atributo(campo, 'id')
+      expect(html, id).toContain(`for="${id}"`)
+      expect(atributo(campo, 'toolparamdescription'), id).toBeTruthy()
+    }
+  })
 
-            setter?.call(inputBotellas, '4');
-            inputBotellas?.dispatchEvent(new Event('change', { bubbles: true }));
+  it('crear un lote muestra en vivo el hash del certificado y la raíz de Merkle', () => {
+    const crear = html.slice(html.indexOf('data-accion="crear-lote"'), html.indexOf('data-accion="firmar-acuerdo"'))
+    expect(crear).toContain('<code data-vista="hash">—</code>')
+    expect(crear).toContain('<code data-vista="raiz">—</code>')
+    expect(html).toContain('<form class="wc-formulario wc-formulario--ancho" data-accion="crear-lote"')
+  })
 
-            setter?.call(inputCertificado, 'Lote: 100 Cabernet 2023');
-            inputCertificado?.dispatchEvent(new Event('change', { bubbles: true }));
-        });
+  it('empieza en modo espectador: conectar a la vista y retirar oculto', () => {
+    expect(html).toContain('data-estado-wallet="espectador"')
+    expect(html).toContain('data-boton="conectar">Conectar wallet</button>')
+    expect(html).toMatch(/data-boton="retirar" hidden="">/)
+  })
 
-        const hashPreview = contenedor.querySelector('[data-preview="hash-certificado"]')?.textContent;
-        const merklePreview = contenedor.querySelector('[data-preview="raiz-merkle"]')?.textContent;
+  it('enlaza el contrato por defecto en Etherscan', () => {
+    expect(html).toContain(`href="https://sepolia.etherscan.io/address/${CONFIG_DEFECTO.contrato}"`)
+    expect(html).toContain(`href="https://sepolia.etherscan.io/address/${CONFIG_DEFECTO.contrato}#events"`)
+  })
 
-        expect(hashPreview).toBe(
-            '0x653b7e552a36697552f7f09a116553f5cb998d56018fb0ed6b29f519f8fc525e',
-        );
-        expect(merklePreview).toMatch(/^0x[0-9a-f]{64}$/i);
-    });
-});
+  it('avisa solo mientras el contrato no esté desplegado', () => {
+    const oculto = /<p class="wc-aviso" data-aviso-contrato="" hidden="">/.test(html)
+    expect(html).toContain('El contrato todavía no está desplegado en esta red')
+    expect(oculto).toBe(contratoConfigurado(CONFIG_DEFECTO.contrato))
+  })
+
+  it('la ficha del lote empieza oculta, hasta la primera consulta', () => {
+    expect(html).toMatch(/<article class="wc-ficha" data-ficha="" aria-labelledby="titulo-ficha" hidden="">/)
+  })
+})

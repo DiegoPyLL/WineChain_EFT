@@ -156,7 +156,7 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 - Todos los nodos deben llegar al mismo resultado al ejecutar una transacción. Una API puede responder distinto a cada nodo, así que la EVM no permite llamadas externas.
 - Un **oráculo** trae el dato desde fuera y lo escribe con una transacción firmada.
 
-**En WineChain:** solo una wallet con rol `Oraculo` registra temperaturas. Es un punto de confianza; en producción serían lecturas firmadas por el sensor o una red de oráculos (ADR 0006).
+**En WineChain:** solo una wallet con rol `Oraculo` registra temperaturas. Es un punto de confianza; en producción serían lecturas firmadas por el sensor o una red de oráculos ([banco EA3](banco-preguntas-ea3.md) §§ 8 a 10).
 
 ### 21. ¿Se puede cambiar el contrato después de desplegarlo?
 

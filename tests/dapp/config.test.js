@@ -1,33 +1,48 @@
-import { describe, expect, it } from 'vitest';
-import { CONFIG_DEFECTO, resolverConfiguracion } from '../../src/dapp/config.js';
+import { describe, expect, it } from 'vitest'
 
-describe('src/dapp/config.js', () => {
-    it('devuelve valores por defecto cuando no hay query params o son inválidos', () => {
-        expect(resolverConfiguracion('')).toEqual(CONFIG_DEFECTO);
-        expect(resolverConfiguracion(new URLSearchParams())).toEqual(CONFIG_DEFECTO);
-        expect(resolverConfiguracion({ search: '' })).toEqual(CONFIG_DEFECTO);
-        expect(resolverConfiguracion(null)).toEqual(CONFIG_DEFECTO);
+import { CONFIG_DEFECTO, contratoConfigurado, resolverConfiguracion } from '../../src/dapp/config.js'
 
-        const invalido = resolverConfiguracion(
-            '?red=mainnet&contrato=0x123&bloque=no-numero',
-        );
-        expect(invalido.red).toBe(CONFIG_DEFECTO.red);
-        expect(invalido.direccionContrato).toBe(CONFIG_DEFECTO.direccionContrato);
-        expect(invalido.bloqueDespliegue).toBe(CONFIG_DEFECTO.bloqueDespliegue);
-    });
+const DIRECCION = '0x5FbDB2315678afecb367f032d93F642f64180aa3'
 
-    it('aplica overrides válidos desde string, URLSearchParams o Location', () => {
-        const dir = '0x1111111111111111111111111111111111111111';
-        const resStr = resolverConfiguracion(`?red=local&contrato=${dir}&bloque=98765`);
-        expect(resStr).toEqual({
-            red: 'local',
-            direccionContrato: dir,
-            bloqueDespliegue: 98765n,
-        });
+describe('resolverConfiguracion', () => {
+  it('sin parámetros usa la red y el contrato por defecto', () => {
+    expect(resolverConfiguracion()).toEqual(CONFIG_DEFECTO)
+    expect(resolverConfiguracion('')).toEqual({ red: 'sepolia', contrato: CONFIG_DEFECTO.contrato })
+  })
 
-        const params = new URLSearchParams({ red: 'sepolia', contrato: dir, bloque: '0' });
-        expect(resolverConfiguracion(params).bloqueDespliegue).toBe(0n);
+  it('acepta la red local y otro contrato desde la dirección de la página', () => {
+    expect(resolverConfiguracion(`?red=local&contrato=${DIRECCION}`)).toEqual({ red: 'local', contrato: DIRECCION })
+  })
 
-        expect(resolverConfiguracion({ search: '?red=LOCAL' }).red).toBe('local');
-    });
-});
+  it('normaliza los espacios del contrato', () => {
+    expect(resolverConfiguracion(`?contrato=%20${DIRECCION}%20`).contrato).toBe(DIRECCION)
+  })
+
+  it.each(['?red=mainnet', '?red=LOCAL', '?red=', '?red=<script>'])('ignora una red desconocida: %s', (busqueda) => {
+    expect(resolverConfiguracion(busqueda).red).toBe('sepolia')
+  })
+
+  it.each([
+    '?contrato=0x123',
+    `?contrato=${DIRECCION}00`,
+    '?contrato=javascript:alert(1)',
+    `?contrato=${encodeURIComponent('"><img src=x>')}`,
+    '?contrato=',
+  ])('ignora un contrato que no es una dirección: %s', (busqueda) => {
+    expect(resolverConfiguracion(busqueda).contrato).toBe(CONFIG_DEFECTO.contrato)
+  })
+
+  it('no se puede modificar', () => {
+    expect(Object.isFrozen(resolverConfiguracion()) && Object.isFrozen(CONFIG_DEFECTO)).toBe(true)
+  })
+})
+
+describe('contratoConfigurado', () => {
+  it('es falso con la dirección cero, la de un contrato sin desplegar', () => {
+    expect(contratoConfigurado(`0x${'0'.repeat(40)}`)).toBe(false)
+  })
+
+  it('es verdadero con cualquier otra dirección', () => {
+    expect(contratoConfigurado(DIRECCION)).toBe(true)
+  })
+})

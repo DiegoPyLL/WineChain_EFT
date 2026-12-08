@@ -250,6 +250,7 @@ pnpm gas    # gas por función y peso del bytecode
 ```
 
 - **169 pruebas** del contrato con Mocha, Chai y `@openzeppelin/merkle-tree`, la misma biblioteca que usa la DApp.
+- **12 pruebas de la DApp contra el contrato** (`tests/contracts/dapp.test.js`): el ABI de la DApp existe igual en el contrato compilado, y el acuerdo completo funciona con los valores que arma la DApp ([ADR 0008](decisions/0008-la-dapp-se-prueba-contra-el-contrato-compilado.md)).
 - Cada rechazo se comprueba por el nombre del error y sus argumentos.
 - Cada `require` se prueba en sus dos sentidos, con casos válidos, límites (119, 120, 160 y 161 décimas; 0, 1, 50.000 y 50.001 botellas; 2, 3, 20 y 21 caracteres de código; 40 y 41 bytes de cepa; el plazo justo en el límite y un segundo después) y entradas hostiles.
 - `contracts/mocks/ReceptorMalicioso.sol` actúa como viña o distribuidor y, al recibir ETH, lo rechaza, consume todo el gas o intenta reentrar.

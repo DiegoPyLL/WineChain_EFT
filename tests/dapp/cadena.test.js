@@ -1,159 +1,175 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    asegurarRedWallet,
-    conectarWallet,
-    crearProveedorLectura,
-    enviarTransaccion,
-    leerEventosDesdeDespliegue,
-} from '../../src/dapp/cadena.js';
-import { REDES } from '../../src/dapp/contrato.js';
+import { BrowserProvider, JsonRpcProvider, id, toBeHex, zeroPadValue } from 'ethers'
+import { describe, expect, it, vi } from 'vitest'
 
-function crearProveedorEip1193Falso({
-    chainIdInicial = '0xaa36a7',
-    cuentas = ['0x3333333333333333333333333333333333333333'],
-    errorSwitchCode = null,
-} = {}) {
-    let chainIdActual = chainIdInicial;
-    const llamadas = [];
+import { asegurarRed, conectarWallet, crearProveedorLectura, enviar, eventosDelLote } from '../../src/dapp/cadena.js'
+import { INTERFAZ } from '../../src/dapp/contrato.js'
+import { REDES } from '../../src/dapp/redes.js'
 
-    return {
-        llamadas,
-        request: vi.fn(async ({ method, params }) => {
-            llamadas.push({ method, params });
+const CUENTA = '0xab8483f64d9c6d1ecf9b849ae677dd3315835cb2'
+const CONTRATO = '0x5FbDB2315678afecb367f032d93F642f64180aa3'
 
-            if (method === 'eth_requestAccounts') {
-                return cuentas;
-            }
-            if (method === 'eth_chainId') {
-                return chainIdActual;
-            }
-            if (method === 'wallet_switchEthereumChain') {
-                if (errorSwitchCode !== null) {
-                    const err = new Error('Chain not added');
-                    err.code = errorSwitchCode;
-                    throw err;
-                }
-                chainIdActual = params[0].chainId;
-                return null;
-            }
-            if (method === 'wallet_addEthereumChain') {
-                chainIdActual = params[0].chainId;
-                return null;
-            }
-            if (method === 'eth_call') {
-                return '0x';
-            }
-            throw new Error(`Método EIP-1193 no mockeado: ${method}`);
-        }),
-    };
+/** Una wallet EIP-1193 de mentira: responde según `respuestas` y anota cada petición. */
+function walletFalsa(respuestas = {}) {
+  const base = { eth_chainId: '0x7a69', eth_requestAccounts: [CUENTA], eth_accounts: [CUENTA] }
+  const todas = { ...base, ...respuestas }
+  return {
+    request: vi.fn(async ({ method }) => {
+      const respuesta = todas[method]
+      if (respuesta instanceof Error) throw respuesta
+      return typeof respuesta === 'function' ? respuesta() : respuesta
+    }),
+  }
 }
 
-describe('src/dapp/cadena.js', () => {
-    afterEach(() => {
-        vi.unstubAllGlobals();
-        vi.restoreAllMocks();
-    });
+const metodos = (wallet) => wallet.request.mock.calls.map(([{ method }]) => method)
+const conCodigo = (code, anidado = false) =>
+  Object.assign(new Error('rechazado'), anidado ? { data: { originalError: { code } } } : { code })
 
-    it('crea proveedor de lectura sin wallet (modo espectador)', () => {
-        const provSepolia = crearProveedorLectura({ red: 'sepolia' });
-        expect(provSepolia._getConnection().url).toBe(REDES.sepolia.rpcUrl);
+describe('crearProveedorLectura', () => {
+  it('lee la red sin preguntarle cuál es', async () => {
+    const proveedor = crearProveedorLectura(REDES.sepolia)
+    expect(proveedor).toBeInstanceOf(JsonRpcProvider)
+    expect((await proveedor.getNetwork()).chainId).toBe(11155111n)
+    proveedor.destroy()
+  })
+})
 
-        const provFallback = crearProveedorLectura({ red: 'desconocida' });
-        expect(provFallback._getConnection().url).toBe(REDES.sepolia.rpcUrl);
-    });
+describe('asegurarRed', () => {
+  it('no pide nada si la wallet ya está en la red', async () => {
+    const wallet = walletFalsa()
+    await asegurarRed(wallet, REDES.local)
+    expect(metodos(wallet)).toEqual(['eth_chainId'])
+  })
 
-    it('asegura red cuando ya coincide, cuando cambia o cuando agrega red (error 4902)', async () => {
-        const eipOk = crearProveedorEip1193Falso({ chainIdInicial: '0xaa36a7' });
-        await asegurarRedWallet(eipOk, REDES.sepolia);
-        expect(eipOk.llamadas.some((l) => l.method === 'wallet_switchEthereumChain')).toBe(false);
+  it('pide cambiar de red si está en otra', async () => {
+    const wallet = walletFalsa({ eth_chainId: '0x1', wallet_switchEthereumChain: null })
+    await asegurarRed(wallet, REDES.sepolia)
+    expect(wallet.request).toHaveBeenLastCalledWith({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: '0xaa36a7' }],
+    })
+  })
 
-        const eipAdd = crearProveedorEip1193Falso({
-            chainIdInicial: '0x1',
-            errorSwitchCode: 4902,
-        });
+  it.each([
+    ['en el error', false],
+    ['anidado, como MetaMask móvil', true],
+  ])('si la wallet no conoce la red (4902 %s), pide agregarla', async (_caso, anidado) => {
+    const wallet = walletFalsa({ eth_chainId: '0x1', wallet_switchEthereumChain: conCodigo(4902, anidado), wallet_addEthereumChain: null })
+    await asegurarRed(wallet, REDES.local)
+    expect(wallet.request).toHaveBeenLastCalledWith({
+      method: 'wallet_addEthereumChain',
+      params: [
+        {
+          chainId: '0x7a69',
+          chainName: 'Hardhat local',
+          rpcUrls: ['http://127.0.0.1:8545'],
+          nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        },
+      ],
+    })
+  })
 
-        eipAdd.request.mockImplementationOnce(async () => '0x1');
-        eipAdd.request.mockImplementationOnce(async () => {
-            const err = new Error('Unrecognized chain');
-            err.code = 4902;
-            throw err;
-        });
-        eipAdd.request.mockImplementationOnce(async () => null);
-        eipAdd.request.mockImplementationOnce(async () => null);
+  it('si la persona rechaza el cambio, el error sigue su curso', async () => {
+    const rechazo = conCodigo(4001)
+    const wallet = walletFalsa({ eth_chainId: '0x1', wallet_switchEthereumChain: rechazo })
+    await expect(asegurarRed(wallet, REDES.sepolia)).rejects.toBe(rechazo)
+    expect(metodos(wallet)).not.toContain('wallet_addEthereumChain')
+  })
 
-        await asegurarRedWallet(eipAdd, REDES.local);
-        expect(eipAdd.request).toHaveBeenCalledWith(
-            expect.objectContaining({ method: 'wallet_addEthereumChain' }),
-        );
-    });
+  it('si falla sin código, el error sigue su curso', async () => {
+    const wallet = walletFalsa({ eth_chainId: '0x1', wallet_switchEthereumChain: new Error('sin código') })
+    await expect(asegurarRed(wallet, REDES.sepolia)).rejects.toThrow('sin código')
+  })
+})
 
-    it('conecta wallet con proveedor inyectado o globalThis.ethereum y valida errores', async () => {
-        const dirContrato = '0x4444444444444444444444444444444444444444';
-        const eip = crearProveedorEip1193Falso({ chainIdInicial: '0xaa36a7' });
+describe('conectarWallet', () => {
+  it.each([
+    ['no hay wallet', undefined],
+    ['la wallet no tiene request', {}],
+  ])('pide instalar MetaMask si %s', async (_caso, wallet) => {
+    await expect(conectarWallet(wallet, REDES.local, CONTRATO)).rejects.toThrow(
+      'No hay una wallet en este navegador: instala MetaMask para firmar.',
+    )
+  })
 
-        const conexion = await conectarWallet({
-            red: 'sepolia',
-            direccionContrato: dirContrato,
-            proveedorInyectado: eip,
-        });
+  it('falla con un mensaje claro si la wallet no comparte cuentas', async () => {
+    await expect(conectarWallet(walletFalsa({ eth_requestAccounts: [] }), REDES.local, CONTRATO)).rejects.toThrow(
+      'La wallet no compartió ninguna cuenta.',
+    )
+  })
 
-        expect(conexion.cuenta).toBe('0x3333333333333333333333333333333333333333');
-        expect(conexion.red.clave).toBe('sepolia');
-        expect(conexion.contrato.target).toBe(dirContrato);
+  it('devuelve la cuenta, el contrato firmado por ella y el proveedor de la wallet', async () => {
+    const wallet = walletFalsa()
+    const { cuenta, contrato, proveedor } = await conectarWallet(wallet, REDES.local, CONTRATO)
 
-        const sinCuentas = crearProveedorEip1193Falso({ cuentas: [] });
-        await expect(
-            conectarWallet({ direccionContrato: dirContrato, proveedorInyectado: sinCuentas }),
-        ).rejects.toThrow();
+    expect(cuenta.toLowerCase()).toBe(CUENTA)
+    expect(proveedor).toBeInstanceOf(BrowserProvider)
+    expect(await contrato.getAddress()).toBe(CONTRATO)
+    expect((await contrato.runner.getAddress()).toLowerCase()).toBe(CUENTA)
+    expect(metodos(wallet).slice(0, 2)).toEqual(['eth_requestAccounts', 'eth_chainId'])
+  })
+})
 
-        vi.stubGlobal('ethereum', undefined);
-        await expect(conectarWallet({ direccionContrato: dirContrato })).rejects.toThrow();
-    });
+describe('enviar', () => {
+  it('llama la función con sus argumentos y opciones, y espera el recibo', async () => {
+    const recibo = { status: 1 }
+    const contrato = { firmar: vi.fn(async () => ({ wait: async () => recibo })) }
+    expect(await enviar(contrato, 'firmar', [1n], { value: 5n })).toBe(recibo)
+    expect(contrato.firmar).toHaveBeenCalledWith(1n, { value: 5n })
+  })
 
-    it('envía transacciones con o sin value, espera recibo y lee eventos ordenados', async () => {
-        const waitMock = vi.fn(async () => ({ hash: '0xhash1', status: 1 }));
-        const crearLoteFn = vi.fn(async () => ({ hash: '0xhash1', wait: waitMock }));
-        const comprarLoteFn = vi.fn(async () => ({ hash: '0xhash2', wait: waitMock }));
+  it('sin opciones manda un objeto vacío, que ethers toma como opciones', async () => {
+    const contrato = { retirar: vi.fn(async () => ({ wait: async () => null })) }
+    await enviar(contrato, 'retirar', [])
+    expect(contrato.retirar).toHaveBeenCalledWith({})
+  })
 
-        const contratoMock = {
-            crearLote: crearLoteFn,
-            comprarLote: comprarLoteFn,
-            queryFilter: vi.fn(async () => [
-                {
-                    eventName: 'LoteCreado',
-                    blockNumber: 120,
-                    logIndex: 2,
-                    transactionHash: '0xtx2',
-                    args: [1n],
-                },
-                {
-                    fragment: { name: 'LoteFirmado' },
-                    blockNumber: 115,
-                    logIndex: 1,
-                    transactionHash: '0xtx1',
-                    args: [1n],
-                },
-            ]),
-        };
+  it('si la wallet o el contrato rechazan, el error sigue su curso', async () => {
+    const error = new Error('rechazada')
+    const contrato = { firmar: vi.fn(async () => Promise.reject(error)) }
+    await expect(enviar(contrato, 'firmar', [1n])).rejects.toBe(error)
+  })
+})
 
-        const tx1 = await enviarTransaccion(contratoMock, 'crearLote', ['WC-01']);
-        expect(tx1.hash).toBe('0xhash1');
-        expect(crearLoteFn).toHaveBeenCalledWith('WC-01');
-        expect(waitMock).toHaveBeenCalledWith(1);
+describe('eventosDelLote', () => {
+  const VINA = '0xAb8483F64d9C6d1EcF9b849Ae677dD3315835cb2'
+  const registro = (nombre, args, bloque) => ({
+    ...INTERFAZ.encodeEventLog(nombre, args),
+    blockNumber: bloque,
+    transactionHash: `0x${String(bloque).padStart(64, '0')}`,
+  })
 
-        await enviarTransaccion(contratoMock, 'comprarLote', [1n], { value: 1000n, confirmaciones: 2 });
-        expect(comprarLoteFn).toHaveBeenCalledWith(1n, { value: 1000n });
-        expect(waitMock).toHaveBeenCalledWith(2);
+  it('pide al nodo solo los eventos del lote, desde el despliegue', async () => {
+    const proveedor = { getLogs: vi.fn(async () => []) }
+    await eventosDelLote(proveedor, CONTRATO, 7n, 100n)
+    expect(proveedor.getLogs).toHaveBeenCalledWith({
+      address: CONTRATO,
+      fromBlock: 100n,
+      toBlock: 'latest',
+      topics: [null, zeroPadValue(toBeHex(7n), 32)],
+    })
+  })
 
-        await expect(enviarTransaccion(contratoMock, 'metodoInexistente')).rejects.toThrow();
+  it('decodifica cada evento con su nombre, argumentos, bloque y transacción', async () => {
+    const proveedor = {
+      getLogs: async () => [
+        registro('LoteCreado', [1n, VINA, 'GR2023A', 4, 10n ** 15n], 10),
+        registro('Lectura', [1n, -15, VINA], 11),
+      ],
+    }
+    const eventos = await eventosDelLote(proveedor, CONTRATO, 1n, 0n)
+    expect(eventos.map(({ nombre, bloque }) => [nombre, bloque])).toEqual([
+      ['LoteCreado', 10],
+      ['Lectura', 11],
+    ])
+    expect(eventos[0].args.codigo).toBe('GR2023A')
+    expect(eventos[1].args.decimas).toBe(-15n)
+    expect(eventos[1].tx).toBe(`0x${'11'.padStart(64, '0')}`)
+  })
 
-        const eventos = await leerEventosDesdeDespliegue(contratoMock, { desdeBloque: 100n });
-        expect(eventos).toHaveLength(2);
-        expect(eventos[0].nombre).toBe('LoteFirmado');
-        expect(eventos[0].bloque).toBe(115);
-        expect(eventos[1].nombre).toBe('LoteCreado');
-        expect(eventos[1].bloque).toBe(120);
-
-        await expect(leerEventosDesdeDespliegue(null)).rejects.toThrow();
-    });
-});
+  it('descarta los eventos que la DApp no conoce, como el Transfer del NFT', async () => {
+    const transfer = { topics: [id('Transfer(address,address,uint256)')], data: '0x', blockNumber: 1, transactionHash: '0x' }
+    const eventos = await eventosDelLote({ getLogs: async () => [transfer] }, CONTRATO, 1n, 0n)
+    expect(eventos).toEqual([])
+  })
+})

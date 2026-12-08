@@ -36,10 +36,10 @@ export const PAGINAS = {
   },
   '/dapp': {
     archivo: 'dapp.html',
-    actualizada: '03-12-2026',
+    actualizada: '08-12-2026',
     titulo: 'DApp WineChain: verificación de lotes y cadena de frío',
     descripcion:
-      'Consulta lotes vitivinícolas, firmas digitales, pruebas de Merkle, lecturas de temperatura y transferencias de custodia en la aplicación WineChain.',
+      'Consulta un lote de vino exportado, verifica una botella con su prueba de Merkle y su certificado, y firma el acuerdo con MetaMask en Sepolia.',
   },
   '/404': {
     archivo: '404.html',
