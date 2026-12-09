@@ -23,8 +23,9 @@ Todo lo que pide la Evaluación Final Transversal de BCY0010 y lo que el equipo 
 | Documento | Contenido |
 | --- | --- |
 | [`esqueleto-informe.md`](esqueleto-informe.md) | Los apartados 1.1 a 1.7 con sus datos, tablas, evidencias y bibliografía. Ordena; no reemplaza la redacción |
+| [`informe-eft.docx`](informe-eft.docx) | Borrador del informe de la EFT según la rúbrica, con el proceso de trabajo, 15 figuras y 19 tablas. Faltan las capturas, el enlace de la app y la declaración |
 | [`guion-pitch-nabc.md`](guion-pitch-nabc.md) | Need, Approach, Benefits y Competition en 5 minutos, con el reparto y los momentos de la demo |
-| [`pitch-nabc.html`](pitch-nabc.html) | El deck del pitch: 10 diapositivas con las notas de cada presentador, incluido el contrato desplegado en Sepolia. Se abre en el navegador, sin conexión |
+| [`pitch-nabc.pptx`](pitch-nabc.pptx) | El deck del pitch en PowerPoint: 10 diapositivas con las notas de cada presentador, incluido el contrato desplegado en Sepolia |
 
 ## Preguntas de la defensa
 

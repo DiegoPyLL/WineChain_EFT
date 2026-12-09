@@ -6,7 +6,7 @@ Cada lote se convierte en un **acuerdo entre cuatro participantes** (viña, tran
 
 - **Aplicación:** [winechain-eft.pages.dev](https://winechain-eft.pages.dev) · la DApp está en [`/dapp`](https://winechain-eft.pages.dev/dapp)
 - **Contrato:** [`contracts/WineChain.sol`](contracts/WineChain.sol), desplegado en Sepolia en [`0x3f98B931C6833fA4861D6093C45003CB05acAAbF`](https://sepolia.etherscan.io/address/0x3f98B931C6833fA4861D6093C45003CB05acAAbF). El registro del despliegue está en [`docs/development/despliegue-remix.md`](docs/development/despliegue-remix.md#despliegue-registrado)
-- **Presentación:** el pitch NABC en [`docs/product/eft/pitch-nabc.html`](docs/product/eft/pitch-nabc.html), que se abre en el navegador
+- **Presentación:** el pitch NABC en [`docs/product/eft/pitch-nabc.pptx`](docs/product/eft/pitch-nabc.pptx), con las notas de cada presentador
 - **Equipo:** Diego Peña y Lillo, Benjamín Mora y Harol Sarmiento
 
 ## Cómo correrlo

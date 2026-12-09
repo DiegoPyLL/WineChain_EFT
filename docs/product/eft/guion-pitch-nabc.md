@@ -1,6 +1,6 @@
 # Guion del pitch NABC
 
-> Actualizado: 09-12-2026 · El deck está en [`pitch-nabc.html`](pitch-nabc.html): se abre en el navegador, sin conexión. Flechas para avanzar, N para las notas y F para la pantalla completa.
+> Actualizado: 09-12-2026 · El deck está en [`pitch-nabc.pptx`](pitch-nabc.pptx): lo que dice cada uno va en las notas de cada diapositiva, que se ven en la vista Moderador de PowerPoint.
 
 La defensa dura **5 minutos como máximo, por equipo**, en formato NABC, y presentan los tres (pauta, ítem II). Después, el docente pregunta a cada uno por separado sobre la implementación y la teoría de EA1, EA2 y EA3: ver los bancos de preguntas en esta carpeta.
 
@@ -116,7 +116,7 @@ Lo que pide la pauta en 2.1 y 2.3: los resultados y las ventajas de blockchain.
 ## Antes de la defensa
 
 - [x] Contrato desplegado en Sepolia: `0x3f98B931C6833fA4861D6093C45003CB05acAAbF`, con el lote #1 ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)).
-- [x] Deck NABC en [`pitch-nabc.html`](pitch-nabc.html): 10 diapositivas, con sus notas.
+- [x] Deck NABC en [`pitch-nabc.pptx`](pitch-nabc.pptx): 10 diapositivas, con sus notas.
 - [ ] Código del contrato verificado en Etherscan, para que el botón de la diapositiva 7 muestre el código y los eventos con su nombre ([despliegue-remix.md](../../development/despliegue-remix.md) § 5.3).
 - [ ] Sitio publicado, porque el cierre muestra `winechain-eft.pages.dev`: `pnpm build` y subir `dist/` a Cloudflare Pages.
 - [ ] Ensayo con cronómetro: los tres, de corrido, ≤ 4:40.
