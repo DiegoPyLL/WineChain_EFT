@@ -1,12 +1,13 @@
 # Contrato WineChain
 
-> Actualizado: 02-12-2026
+> Actualizado: 09-12-2026
 
 Contrato inteligente en Solidity que convierte cada lote de vino exportado en un **acuerdo entre cuatro participantes** (viña, transportista, aduana y distribuidor) y en un **NFT ERC-721** que viaja de wallet en wallet con la custodia. El distribuidor deposita el pago al firmar. Si el lote llega en el rango de 12 a 16 °C, el pago se libera a la viña; si un oráculo registra una falla térmica o vence el plazo, se le devuelve al distribuidor. Cada botella se verifica con una prueba de Merkle y se vende una sola vez.
 
 - **Código:** [contracts/WineChain.sol](../../contracts/WineChain.sol)
 - **Pruebas:** [tests/contracts/WineChain.test.js](../../tests/contracts/WineChain.test.js)
 - **Despliegue paso a paso:** [development/despliegue-remix.md](../development/despliegue-remix.md)
+- **Desplegado en Sepolia:** [`0x3f98B931C6833fA4861D6093C45003CB05acAAbF`](https://sepolia.etherscan.io/address/0x3f98B931C6833fA4861D6093C45003CB05acAAbF), con sus datos y transacciones en el [despliegue registrado](../development/despliegue-remix.md#despliegue-registrado)
 - **Decisiones:** ADR [0002](decisions/0002-sepolia-para-la-demo-y-besu-en-produccion.md) (red), [0003](decisions/0003-hardhat-para-pruebas-y-remix-para-desplegar.md) (herramientas) y [0005](decisions/0005-pagos-push-con-respaldo-pull.md) (pagos)
 
 ---
@@ -218,7 +219,7 @@ Hereda de `ERC721("WineChain Lote", "WCL")` y `ReentrancyGuard`, de OpenZeppelin
 | Entradas hostiles (minúsculas, `<`, Unicode, textos larguísimos) | El código acepta solo A–Z, 0–9 y `-`; la cepa tiene largo máximo; los números tienen rango |
 | Manipulación de `block.timestamp` por los validadores | Los plazos son de minutos u horas (mínimo 60 s) y la variación posible es de segundos |
 | ETH enviado por error al contrato | No hay `receive` ni `fallback`, así que la transacción revierte |
-| Contrato demasiado grande para desplegar | Con los ajustes por defecto de Remix, sin optimizador, pesa 22.393 bytes, bajo el límite de 24.576 de EIP-170. Una prueba lo verifica en cada `pnpm test`, compilado sin la instrumentación de la cobertura |
+| Contrato demasiado grande para desplegar | Con los ajustes por defecto de Remix, sin optimizador, pesa 22.393 bytes, bajo el límite de 24.576 de EIP-170. Una prueba lo verifica en cada `pnpm test`, compilado sin la instrumentación de la cobertura. El desplegado en Sepolia se compiló con el optimizador y pesa 12.820 bytes |
 
 Las reglas se pueden comprobar a mano en Remix VM ([despliegue-remix.md](../development/despliegue-remix.md), paso 4) y están todas en las pruebas, incluido un contrato malicioso que rechaza el pago, consume el gas e intenta reentrar.
 
@@ -238,7 +239,7 @@ Las reglas se pueden comprobar a mano en Remix VM ([despliegue-remix.md](../deve
 - **Firma:** cada transacción se firma con la llave privada de su dueño (ECDSA sobre secp256k1). En Sepolia firma MetaMask; en Remix VM, las cuentas del simulador. La red verifica la firma y el contrato obtiene la identidad con `msg.sender`, la dirección derivada de la llave pública (los últimos 20 bytes de su `keccak256`).
 - **Una wallet por rol:** consorcio, viña, transportista, aduana, distribuidor y oráculo. El contrato no tiene contraseñas: el rol va unido a la dirección.
 - **El pago va a la wallet que firmó:** el precio sale de la wallet del distribuidor y llega a la de la viña registrada en el lote.
-- **Solo cuentas de prueba:** las 6 wallets de la demo no tienen fondos reales, y su frase semilla no se comparte ni se sube al repositorio.
+- **Solo cuentas de prueba:** las wallets de Sepolia no tienen fondos reales, y su frase semilla no se comparte ni se sube al repositorio.
 
 ---
 
@@ -264,7 +265,7 @@ pnpm gas    # gas por función y peso del bytecode
 
 ## 5. Costos de gas
 
-Solidity 0.8.28 sin optimizador y EVM `cancun`, los ajustes por defecto de Remix ([despliegue-remix.md](../development/despliegue-remix.md), paso 1). Es el gas total de cada transacción, incluidos los 21.000 de base, medido en el flujo del lote de ejemplo (4 botellas). En Remix se ve en la terminal como *transaction cost*.
+Medido en Hardhat, con Solidity 0.8.28 sin optimizador y EVM `cancun`, los ajustes por defecto de Remix ([despliegue-remix.md](../development/despliegue-remix.md), paso 1). Es el gas total de cada transacción, incluidos los 21.000 de base, en el flujo del lote de ejemplo (4 botellas). En Remix se ve en la terminal como *transaction cost*. Sirve para comparar funciones entre sí; lo que cobra Sepolia hoy está al final de esta sección.
 
 | Operación | Gas |
 |-----------|----:|
@@ -284,10 +285,24 @@ Solidity 0.8.28 sin optimizador y EVM `cancun`, los ajustes por defecto de Remix
 | `marcarVendida` | 62.581 |
 | `reclamarTimeout` que cancela y reembolsa | 49.539 |
 
-- **Un lote completo cuesta 896.279 de gas** entre todos: crear, tres firmas y tres traspasos de dos firmas cada uno. A 1 gwei son ≈ 0,0009 ETH.
-- **Sin optimizador, desplegar cuesta más, pero una sola vez:** 4,96 millones de gas, contra 3,51 millones con el optimizador. Cada función cuesta a lo más un 2 % más, y el contrato se compila igual en Remix y en las pruebas, sin ajustes que recordar.
+- **Un lote completo cuesta 896.279 de gas en Hardhat** entre todos: crear, tres firmas y tres traspasos de dos firmas cada uno. A 1 gwei serían ≈ 0,0009 ETH, pero Sepolia cobra más (abajo).
+- **Sin optimizador, desplegar cuesta más, pero una sola vez:** 4,96 millones de gas, contra 2,90 millones con el optimizador (200 runs). Cada función cuesta a lo más un 2 % más, y el contrato se compila igual en Remix y en las pruebas, sin ajustes que recordar.
 - **`crearLote` es lo más caro** porque guarda dos textos y ocupa unos 12 slots nuevos (unos 22.100 de gas cada uno), además de acuñar el NFT. El primero cuesta más porque `totalLotes` y el saldo de NFT de la viña pasan de cero a uno.
 - **50.000 botellas cuestan casi lo mismo que 4.** El lote guarda solo la raíz de Merkle, así que crearlo cuesta lo mismo. Vender una botella cuesta 62.581 de gas en un lote de 4 (prueba de 2 hashes) y 73.128 en uno de 50.000 (prueba de 15). Un NFT por botella costaría unos 2.500 millones de gas por lote, decenas de bloques llenos.
 - **El costo no crece con el número de lotes.** Ninguna función recorre listas: leer o escribir un `mapping` cuesta lo mismo sin importar cuántas entradas tenga.
 - **El historial va en eventos.** Las lecturas de temperatura no se guardan una por una: el lote guarda solo la última y la cuenta, y cada lectura queda en el evento `Lectura`, mucho más barato y visible en Etherscan.
 - **Quién paga:** cada transacción la paga quien la envía; el contrato no paga gas. En Sepolia se paga con ETH de faucet y en Remix VM con ETH falso.
+
+### En Sepolia
+
+El gas que cobró Sepolia el 09-12-2026, leído de los recibos de las transacciones del [despliegue registrado](../development/despliegue-remix.md#despliegue-registrado), junto al que mide Hardhat con el mismo compilado (optimizador con 200 runs) y los mismos datos:
+
+| Operación | Gas en Hardhat | Gas en Sepolia | ETH a 1,5 gwei |
+|-----------|---------------:|---------------:|---------------:|
+| Desplegar el contrato | 2.901.850 | 20.373.416 | 0,0306 |
+| `crearLote`, el primero | 404.334 | 2.020.226 | 0,0030 |
+| `registrarParticipante`, a través de la cuenta inteligente de MetaMask | 45.851 | 307.243 | 0,0005 |
+
+- **Crear estado cuesta en Sepolia de 5 a 7 veces más** que en Hardhat: desplegar y `crearLote`, que escriben código y slots nuevos, gastaron 7 y 5 veces el gas medido aquí.
+- **Los registros pasaron por la cuenta inteligente de MetaMask** (EIP-7702), que suma su propia ejecución: por eso no se comparan uno a uno con los 46.203 de una llamada directa.
+- **El precio lo pone sobre todo la propina.** La tarifa base de Sepolia rondaba los 100 wei; los 1,5 gwei pagados son la propina que MetaMask propone por defecto. Bajarla a 0,01 gwei abarata cada transacción unas 150 veces.

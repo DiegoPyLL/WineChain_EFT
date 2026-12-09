@@ -25,7 +25,7 @@ Detalle técnico del contrato: [contrato-winechain.md](../../architecture/contra
 - Lo paga **quien envía la transacción**, no el contrato. Una transacción que revierte también cobra el gas consumido hasta el error.
 - Las consultas (`view`) no gastan gas si se llaman desde fuera.
 
-**En WineChain:** desplegar cuesta 4.961.898 de gas y un lote completo 896.279 entre los cuatro participantes, ≈ 0,0009 ETH a 1 gwei. Escribir en storage es lo más caro: por eso `crearLote` (≈ 371.000) cuesta más que una firma (≈ 42.000).
+**En WineChain:** en Hardhat, desplegar cuesta 4.961.898 de gas y un lote completo 896.279 entre los cuatro participantes. Escribir en storage es lo más caro: por eso `crearLote` (≈ 371.000) cuesta más que una firma (≈ 42.000). En Sepolia, crear estado sale más caro todavía: el despliegue real gastó 20.373.416 de gas y `crearLote` 2.020.226, unas 5 a 7 veces lo que mide Hardhat. A 1,5 gwei, la propina que propone MetaMask, el despliegue costó 0,0306 ETH. Casi todo ese precio es la propina, porque la tarifa base rondaba los 100 wei ([contrato-winechain.md](../../architecture/contrato-winechain.md) § 5).
 
 ### 3. ¿Qué diferencia hay entre llave privada, llave pública y dirección?
 

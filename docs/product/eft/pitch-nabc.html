@@ -147,8 +147,7 @@ p, h1, h2, h3, ul, ol, pre, table { margin: 0; }
 .direccion { margin: 8px 0 20px; font-family: var(--mono); font-size: 40px; color: var(--vino); }
 .enlace { display: inline-block; padding: 8px 20px; border-radius: 999px; background: var(--vino); color: var(--fondo); font-size: 24px; font-weight: 600; text-decoration: none; }
 .enlace:focus-visible { outline: 3px solid var(--frio); outline-offset: 3px; }
-.datos, .transaccion { margin-top: 32px; }
-.mono { font-family: var(--mono); }
+.datos { margin-top: 32px; }
 
 /* Ventajas */
 .antes { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--linea); font-size: 24px; line-height: 1.4; color: var(--texto-2); }
@@ -422,11 +421,15 @@ Transición: «Y ya está desplegado en la red. Harol.»</aside>
 <div class="tarjeta entra" style="--i:3"><p class="etiqueta">Código</p><p class="t3">12.820 bytes</p><p class="nota">bajo el límite de 24.576 de la red</p></div>
 <div class="tarjeta entra" style="--i:4"><p class="etiqueta">Solidity</p><p class="t3">0.8.28</p><p class="nota">compilado en Remix, con optimizador</p></div>
 </div>
-<p class="nota transaccion entra" style="--i:5">Transacción de despliegue: <span class="mono">0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08</span></p>
+<p class="franja entra" style="--i:5"><b>Lote #1:</b> ESTO-ES-UN-LOTE, 12 botellas. Su NFT, WCL #1, ya está en la wallet de la viña.</p>
 <div class="pie"><span>WineChain · Pitch NABC</span><span>7</span></div>
 <aside class="notas">HAROL · 0:35 (acumulado 3:35)
 El contrato ya está desplegado en Sepolia, la red de pruebas pública de Ethereum. Esta es su dirección: cualquiera puede abrirla en Etherscan, sin pedirnos permiso. El botón abre la página si quieren verla.
 Lo desplegó la wallet del consorcio desde Remix, firmando con MetaMask, en el bloque 12.304.822. El código pesa 12.820 bytes, bajo el límite de 24.576 que acepta la red.
+Después, el consorcio registró a la viña, el transportista, la aduana y el distribuidor, y la viña creó el primer lote: ESTO-ES-UN-LOTE, 12 botellas. Al crearlo, el contrato acuñó el NFT WCL #1 a la wallet de la viña; en Etherscan se ve en «Token Transfers (ERC-721)».
+Si abren Etherscan: en «Transactions» aparece el despliegue; los registros y el lote se ven en «Events» y en «Token Transfers», porque MetaMask los envió a través de su cuenta inteligente, que llamó al contrato por dentro.
+Si preguntan por qué el lote no avanza: este despliegue tiene plazos de 100 segundos y las otras tres partes no firmaron a tiempo, así que el acuerdo nunca empezó. Es la regla funcionando: sin las cuatro firmas, el lote no sale.
+Transacciones, por si las piden: despliegue 0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08; creación del lote 0x7ccf392d39480e7e3ab02f1a0d03bbbe8d099f064635d56067bae329a44092ce (bloque 12.304.940).
 Si preguntan por la firma: MetaMask firma la transacción con la llave privada (ECDSA sobre secp256k1), la red verifica la firma y el contrato reconoce a quien llama por su dirección, derivada de la llave pública.
 Si preguntan por qué una red de pruebas: Sepolia funciona igual que Ethereum, pero su ETH no tiene valor. En producción, el mismo contrato iría a una red Besu del consorcio.</aside>
 </section>

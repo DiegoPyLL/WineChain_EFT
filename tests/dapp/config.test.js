@@ -4,6 +4,13 @@ import { CONFIG_DEFECTO, contratoConfigurado, resolverConfiguracion } from '../.
 
 const DIRECCION = '0x5FbDB2315678afecb367f032d93F642f64180aa3'
 
+describe('CONFIG_DEFECTO', () => {
+  it('apunta al contrato desplegado en Sepolia', () => {
+    expect(CONFIG_DEFECTO).toEqual({ red: 'sepolia', contrato: '0x3f98B931C6833fA4861D6093C45003CB05acAAbF' })
+    expect(contratoConfigurado(CONFIG_DEFECTO.contrato)).toBe(true)
+  })
+})
+
 describe('resolverConfiguracion', () => {
   it('sin parámetros usa la red y el contrato por defecto', () => {
     expect(resolverConfiguracion()).toEqual(CONFIG_DEFECTO)

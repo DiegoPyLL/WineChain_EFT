@@ -1,6 +1,6 @@
 # Matriz de rúbrica de la EFT
 
-> Actualizado: 08-12-2026
+> Actualizado: 09-12-2026
 
 Cada indicador de la pauta ([eft-bcy0010-estudiante.pdf](eft-bcy0010-estudiante.pdf)) con su peso, lo que pide el nivel de 100 %, dónde está la evidencia en el proyecto y qué falta.
 
@@ -11,7 +11,7 @@ Cada indicador de la pauta ([eft-bcy0010-estudiante.pdf](eft-bcy0010-estudiante.
   - **Presentación (80 %):** IE5, IE6, IE7, IE8, IE9 e IE10.
   - **Encargo (20 %):** IE1, IE2, IE3, IE4 e IE11.
 - Cada indicador se califica con 100, 80, 60, 30 o 0 % de logro.
-- **IE7 (contrato, 30 %) está en la dimensión de Presentación.** El contrato tiene que verse funcionando en la defensa, en Sepolia y desde la DApp, no solo descrito en el informe.
+- **IE7 (contrato, 30 %) está en la dimensión de Presentación.** El equipo decidió mostrarlo desplegado, sin demo en vivo: la diapositiva 7 del pitch presenta el contrato en Sepolia y el lote #1, con el enlace a Etherscan. Que funciona lo respaldan las 169 pruebas y las transacciones del [despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado).
 
 Estado: ✅ listo · 🟡 listo en el repositorio, falta desplegar o publicar · ⏳ lo redacta o lo hace el equipo.
 
@@ -19,9 +19,9 @@ Estado: ✅ listo · 🟡 listo en el repositorio, falta desplegar o publicar ·
 
 | IE | Peso | Para el 100 % | Evidencia | Estado |
 |----|-----:|---------------|-----------|:------:|
-| **IE7** Contrato inteligente | 30 % | Contrato funcional, con lógica correcta y sintaxis limpia, que automatiza el proceso | [contracts/WineChain.sol](../../../contracts/WineChain.sol) · 169 pruebas del contrato al 100 % de cobertura ([tests/contracts](../../../tests/contracts/WineChain.test.js)) · 12 pruebas que recorren el acuerdo con la DApp sobre el contrato compilado ([dapp.test.js](../../../tests/contracts/dapp.test.js)) · gas y diagramas en [contrato-winechain.md](../../architecture/contrato-winechain.md) | 🟡 desplegar en Sepolia ([despliegue-remix.md](../../development/despliegue-remix.md) § 5) |
+| **IE7** Contrato inteligente | 30 % | Contrato funcional, con lógica correcta y sintaxis limpia, que automatiza el proceso | [contracts/WineChain.sol](../../../contracts/WineChain.sol) · 169 pruebas del contrato al 100 % de cobertura ([tests/contracts](../../../tests/contracts/WineChain.test.js)) · 12 pruebas que recorren el acuerdo con la DApp sobre el contrato compilado ([dapp.test.js](../../../tests/contracts/dapp.test.js)) · gas y diagramas en [contrato-winechain.md](../../architecture/contrato-winechain.md) · desplegado en Sepolia con el lote #1 ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)) | 🟡 verificar el código en Etherscan ([despliegue-remix.md](../../development/despliegue-remix.md) § 5.3) |
 | **IE10** Caso de uso | 15 % | Justifica la solución en el sector y muestra cómo mejora la trazabilidad y la confianza | Portada: `#problema`, `#recorrido` y la tabla contra una base de datos central · `responsableFalla` responde quién tenía el lote en la disputa de los USD 2,5 M · ficha del lote e historial en `/dapp` · [banco EA3](banco-preguntas-ea3.md) §§ 12 a 15 | 🟡 publicar el sitio |
-| **IE5** Wallets, llaves y transacciones | 10 % | Configura el entorno, usa wallets y gestiona llaves para transacciones seguras sin errores | 6 wallets de MetaMask, una por rol ([despliegue-remix.md](../../development/despliegue-remix.md) § 5.1) · `/dapp` conecta MetaMask, cambia a Sepolia, se reconecta al cambiar de cuenta y traduce cada rechazo · llaves y firmas en [contrato-winechain.md](../../architecture/contrato-winechain.md) § 3 | 🟡 desplegar y ensayar la demo |
+| **IE5** Wallets, llaves y transacciones | 10 % | Configura el entorno, usa wallets y gestiona llaves para transacciones seguras sin errores | MetaMask en Sepolia: el consorcio desplegó el contrato y registró cuatro roles, y la viña creó el lote #1, cada transacción firmada con su llave ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)) · `/dapp` conecta MetaMask, cambia a Sepolia, se reconecta al cambiar de cuenta y traduce cada rechazo · llaves y firmas en [contrato-winechain.md](../../architecture/contrato-winechain.md) § 3 | ✅ |
 | **IE6** Arquitectura DApp y tokens | 10 % | Arquitectura de la DApp que integra tokens o DAO de forma coherente con el caso | [arquitectura-dapp.md](../../architecture/arquitectura-dapp.md): diagrama de componentes, rol del token y del oráculo · el lote como NFT ERC-721 que viaja con la custodia · consorcio, con multisig o DAO como evolución · [ADR 0004](../../architecture/decisions/0004-dapp-en-sitio-estatico-y-webmcp.md) | ✅ |
 | **IE8** Riesgos de tokens y NFT | 10 % | Riesgos y oportunidades del modelo de tokens o NFT, con su sostenibilidad | [riesgos-y-oportunidades.md](../riesgos-y-oportunidades.md): riesgos con mitigación, oportunidades, propiedad intelectual y sostenibilidad ambiental, económica, técnica y de adopción · [banco EA3](banco-preguntas-ea3.md) §§ 1 a 7 | ✅ |
 | **IE9** Oráculos | 5 % | Integra o justifica los oráculos para conectar la solución con datos externos | Rol `Oraculo` y `registrarTemperatura` en el contrato · formulario «Registrar una temperatura» en `/dapp` · por qué no Chainlink y cómo sería en producción: [banco EA3](banco-preguntas-ea3.md) §§ 8 a 11 | ✅ |
@@ -52,9 +52,9 @@ La pauta pide que la app incluya participantes, términos y condiciones, funcion
 
 | Qué | Quién | Dónde está el paso a paso |
 |-----|-------|---------------------------|
-| Desplegar el contrato en Sepolia, verificarlo en Etherscan y registrar las 6 wallets | El equipo, con MetaMask | [despliegue-remix.md](../../development/despliegue-remix.md) §§ 5.1 a 5.4 |
-| Poner la dirección del contrato en `src/dapp/config.js` | El equipo | [despliegue-remix.md](../../development/despliegue-remix.md) § 5.7 |
-| Publicar el sitio en `winechain-eft.pages.dev` | El equipo, con su cuenta de Cloudflare Pages | `pnpm build` y subir `dist/` |
+| Verificar el código del contrato en Etherscan: optimizador con 200 runs y argumentos `100, 100` | El equipo, con una API key gratuita de Etherscan | [despliegue-remix.md](../../development/despliegue-remix.md) § 5.3 |
+| Publicar el sitio en `winechain-eft.pages.dev`, que ya apunta al contrato desplegado | El equipo, con su cuenta de Cloudflare Pages | `pnpm build` y subir `dist/` |
+| Sacar las capturas del informe | El equipo | [despliegue-remix.md](../../development/despliegue-remix.md) § 6 |
 | Redactar el informe (PDF o DOCX) | El equipo: la pauta exige al menos 80 % de autoría humana | [esqueleto-informe.md](esqueleto-informe.md) |
 | Ensayar el pitch y la demo con el deck | El equipo | [guion-pitch-nabc.md](guion-pitch-nabc.md) y [pitch-nabc.html](pitch-nabc.html) |
 

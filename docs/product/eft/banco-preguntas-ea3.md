@@ -44,7 +44,7 @@ El análisis completo de riesgos, oportunidades y sostenibilidad está en [riesg
 ### 5. ¿Es sostenible? ¿No gasta mucha energía una blockchain?
 
 - **Ambiental:** Ethereum pasó a prueba de participación en septiembre de 2022 y gasta ≈ 99,9 % menos energía. En producción, Besu con QBFT corre en unos pocos nodos del consorcio, sin minería.
-- **Económica:** un lote completo cuesta 896.279 de gas, ≈ 0,0009 ETH a 1 gwei, entre los cuatro. Vender una botella cuesta casi lo mismo en un lote de 4 que en uno de 50.000, por el árbol de Merkle.
+- **Económica:** un lote completo cuesta 896.279 de gas en Hardhat, entre los cuatro. En Sepolia crear estado cuesta de 5 a 7 veces más: el primer `crearLote` real gastó 2.020.226, 0,003 ETH con la propina por defecto de MetaMask. Aun así es una fracción mínima del valor de un lote, y en Besu no hay comisión. Vender una botella cuesta casi lo mismo en un lote de 4 que en uno de 50.000, por el árbol de Merkle.
 - **Técnica:** estándares (ERC-721) y bibliotecas auditadas de OpenZeppelin; sin dueño que cambie las reglas.
 
 ### 6. ¿Qué pasa si un falsificador copia el serial de una botella que todavía no se vende?

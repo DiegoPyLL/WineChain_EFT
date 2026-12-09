@@ -126,8 +126,15 @@ afterEach(() => {
 })
 
 describe('arranque', () => {
-  it('sin contrato desplegado avisa y enlaza la dirección cero en Etherscan', () => {
+  it('sin parámetros lee el contrato desplegado y no avisa', () => {
     const { config } = montar()
+    expect(config).toEqual({ red: 'sepolia', contrato: '0x3f98B931C6833fA4861D6093C45003CB05acAAbF' })
+    expect(document.querySelector('[data-aviso-contrato]').hidden).toBe(true)
+    expect(texto('[data-enlace-contrato] code')).toBe('0x3f98B931C6833fA4861D6093C45003CB05acAAbF')
+  })
+
+  it('con la dirección cero avisa que no hay contrato y la enlaza en Etherscan', () => {
+    const { config } = montar({ busqueda: `?contrato=${ZeroAddress}` })
     expect(config).toEqual({ red: 'sepolia', contrato: ZeroAddress })
     expect(document.querySelector('[data-aviso-contrato]').hidden).toBe(false)
     expect(texto('[data-red]')).toBe('Ethereum Sepolia')

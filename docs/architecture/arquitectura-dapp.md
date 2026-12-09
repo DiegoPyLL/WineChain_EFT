@@ -1,6 +1,6 @@
 # Arquitectura de la DApp
 
-> Actualizado: 08-12-2026
+> Actualizado: 09-12-2026
 
 La DApp vive en `/dapp`, dentro del mismo sitio estático que la portada ([ADR 0004](decisions/0004-dapp-en-sitio-estatico-y-webmcp.md)). No tiene servidor: lee el contrato por un RPC público y firma con la wallet de cada participante. Cómo funciona el contrato: [contrato-winechain.md](contrato-winechain.md).
 
@@ -79,7 +79,7 @@ Lo que pide la pauta para la aplicación, punto por punto:
 
 ## Configuración
 
-La dirección del contrato está en `src/dapp/config.js` (`CONFIG_DEFECTO`). Para probar otra sin compilar: `/dapp?contrato=0x…`, o `/dapp?red=local&contrato=0x…` contra un nodo de Hardhat. Un valor inválido se ignora.
+La dirección del contrato está en `src/dapp/config.js` (`CONFIG_DEFECTO`): la del contrato desplegado en Sepolia, `0x3f98B931C6833fA4861D6093C45003CB05acAAbF` ([despliegue registrado](../development/despliegue-remix.md#despliegue-registrado)). Para probar otra sin compilar: `/dapp?contrato=0x…`, o `/dapp?red=local&contrato=0x…` contra un nodo de Hardhat. Un valor inválido se ignora.
 
 ## Pruebas
 

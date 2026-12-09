@@ -1,6 +1,6 @@
 # Esqueleto del informe de la EFT
 
-> Actualizado: 06-12-2026
+> Actualizado: 09-12-2026
 
 Ordena el informe que pide la pauta ([eft-bcy0010-estudiante.pdf](eft-bcy0010-estudiante.pdf), ítem I): qué va en cada apartado, con qué datos, qué evidencia y quién lo escribe. **No es el informe.** La pauta lo da por válido solo si está desarrollado con al menos un 80 % de inteligencia humana (apartado 1.7): cada apartado se redacta con palabras propias a partir de esto.
 
@@ -43,7 +43,7 @@ La pauta pide un resumen o *abstract* de 200 palabras. Se escribe **al final**, 
 4. **Resultados:** las cifras de 1.4.C (pruebas, cobertura, tamaño, gas por lote) y el despliegue en Sepolia.
 5. **Hallazgo principal:** la idea central de la conclusión (1.5).
 
-Datos que conviene usar (comprobados el 08-12-2026): 169 pruebas del contrato con el 100 % de cobertura, más 12 que recorren el acuerdo con la DApp sobre el contrato compilado; 22.393 bytes (bajo el límite de 24.576); 896.279 de gas por lote completo. La dirección del contrato en Sepolia, cuando esté desplegado.
+Datos que conviene usar (comprobados el 09-12-2026): 169 pruebas del contrato con el 100 % de cobertura, más 12 que recorren el acuerdo con la DApp sobre el contrato compilado; 896.279 de gas por lote completo, medido en Hardhat. El contrato está desplegado en Sepolia en `0x3f98B931C6833fA4861D6093C45003CB05acAAbF` (bloque 12.304.822), compilado con el optimizador: 12.820 bytes, bajo el límite de 24.576. Ya tiene el lote #1 y su NFT `WCL #1` ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)).
 
 ---
 
@@ -116,18 +116,19 @@ La pauta pide «implementación de la tecnología, ruta técnica de la toma de d
 - Estados del lote. **Figura:** el diagrama de estados.
 - Lo que pide la pauta para la app, punto por punto: participantes, términos, funciones, estado y firma para iniciar. **Tabla:** la de [matriz-rubrica.md](matriz-rubrica.md) § «La aplicación funcional».
 - Fragmentos de código comentados: `firmar` (firma y depósito), `_pagar` (push y pull) y `marcarVendida` (Merkle y doble venta).
-- Despliegue: compilación en Remix, despliegue en Sepolia con MetaMask, registro de las 6 wallets.
+- Despliegue: compilación en Remix con el optimizador, despliegue en Sepolia con MetaMask, registro de cuatro roles y el lote #1 con su NFT ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)). El acuerdo completo se muestra en Remix VM ([despliegue-remix.md](../../development/despliegue-remix.md) § 3): con plazos de 100 segundos, en el despliegue de Sepolia no alcanza.
 
-**Evidencias (capturas, recortadas y legibles):**
+**Evidencias (capturas, recortadas y legibles).** Las de Sepolia salen del despliegue registrado; las del acuerdo completo, de Remix VM:
 
 - [ ] Compilación en Remix con 0.8.28 y el ✓ verde.
-- [ ] Transacción de despliegue en Sepolia Etherscan, con la dirección del contrato y el código verificado.
-- [ ] `registrarParticipante` de los seis roles.
-- [ ] Las cuatro firmas y el evento `AcuerdoIniciado`.
-- [ ] Un traspaso de custodia (oferta y recepción) y el NFT cambiando de dueño.
-- [ ] Una lectura en rango y una fuera de rango (`FallaTermica`, con el responsable).
-- [ ] `LoteEntregado` y el pago a la viña.
-- [ ] `marcarVendida` correcta y la segunda venta revirtiendo con `BotellaYaVendida`.
+- [ ] Sepolia: la transacción de despliegue en Etherscan, con la dirección del contrato y el código verificado.
+- [ ] Sepolia: los eventos `ParticipanteRegistrado` de los cuatro roles y `LoteCreado` del lote #1, en la pestaña *Events*.
+- [ ] Sepolia: el NFT `WCL #1` en la pestaña *Token Transfers (ERC-721)*.
+- [ ] Remix VM: las cuatro firmas y el evento `AcuerdoIniciado`.
+- [ ] Remix VM: un traspaso de custodia (oferta y recepción) y el NFT cambiando de dueño.
+- [ ] Remix VM: una lectura en rango y una fuera de rango (`FallaTermica`, con el responsable).
+- [ ] Remix VM: `LoteEntregado` y el pago a la viña.
+- [ ] Remix VM: `marcarVendida` correcta y la segunda venta revirtiendo con `BotellaYaVendida`.
 - [ ] La DApp en `/dapp` con la wallet conectada y la ficha de un lote: estado, cadena con las firmas e historial.
 - [ ] La DApp verificando una botella original, y la segunda venta rechazada con su mensaje.
 - [ ] La DApp verificando el certificado de origen: el hash coincide, y con un carácter cambiado ya no.
@@ -140,7 +141,8 @@ La pauta pide «evaluación de la implementación». Fuente: contrato-winechain.
 - **Riesgos y sostenibilidad del modelo de tokens:** [riesgos-y-oportunidades.md](../riesgos-y-oportunidades.md).
 - **Seguridad:** la tabla de riesgos y mitigaciones, y los riesgos residuales (oráculo de confianza, consorcio de una sola dirección, una oferta no prueba la entrega física).
 - **Costos:** tabla de gas por función, costo de un lote completo y comparación con un NFT por botella.
-- **Tamaño:** 22.393 bytes, bajo el límite de EIP-170, sin optimizador.
+- **Tamaño:** 22.393 bytes sin optimizador y 12.820 con él, que es como se desplegó en Sepolia. Los dos bajo el límite de 24.576 de EIP-170.
+- **Costos reales en Sepolia:** desplegar gastó 20.373.416 de gas y `crearLote` 2.020.226, de 5 a 7 veces lo que mide Hardhat ([contrato-winechain.md](../../architecture/contrato-winechain.md) § 5). Es un hallazgo para 1.5: el simulador sirve para comparar funciones, no para presupuestar en la red.
 - **La DApp:** Lighthouse de la portada (100 en las cuatro categorías) y pruebas del sitio.
 - **Qué no se logró o qué se haría distinto:** honesto y concreto.
 

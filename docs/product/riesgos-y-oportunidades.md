@@ -1,6 +1,6 @@
 # Riesgos y oportunidades del modelo de tokens
 
-> Actualizado: 08-12-2026
+> Actualizado: 09-12-2026
 
 El análisis que pide el indicador IE8 de la rúbrica: los riesgos y las oportunidades del modelo de tokens de WineChain, su impacto en la economía digital y la propiedad intelectual, y por qué es sostenible. Sirve para el informe (1.4.C y 1.5), el pitch y las preguntas de la defensa ([banco EA3](eft/banco-preguntas-ea3.md)).
 
@@ -48,6 +48,6 @@ No hay un token fungible propio ni un token de gobernanza. Es una decisión: un 
 ## Por qué es sostenible
 
 - **Ambiental:** Ethereum usa prueba de participación desde septiembre de 2022, con un consumo ≈ 99,9 % menor que con prueba de trabajo. En producción, Besu con QBFT corre en unos pocos nodos del consorcio, sin minería.
-- **Económica:** un lote completo cuesta 896.279 de gas entre los cuatro participantes, ≈ 0,0009 ETH a 1 gwei: una fracción mínima del valor de un lote. Vender una botella cuesta casi lo mismo en un lote de 4 que en uno de 50.000 (≈ 63.000 y ≈ 73.000 de gas), gracias al árbol de Merkle. En Besu no hay comisión por transacción: el costo es operar los nodos.
+- **Económica:** un lote completo cuesta 896.279 de gas en Hardhat entre los cuatro participantes. En Sepolia, crear estado cuesta de 5 a 7 veces más: el primer `crearLote` real gastó 2.020.226 de gas, 0,003 ETH con la propina que propone MetaMask ([contrato-winechain.md](../architecture/contrato-winechain.md) § 5). Sigue siendo una fracción mínima del valor de un lote. Vender una botella cuesta casi lo mismo en un lote de 4 que en uno de 50.000 (≈ 63.000 y ≈ 73.000 de gas), gracias al árbol de Merkle. En Besu no hay comisión por transacción: el costo es operar los nodos.
 - **Técnica:** el contrato es inmutable, sin dueño que cambie las reglas, y usa estándares (ERC-721) y bibliotecas auditadas. Si hay que cambiar algo, se despliega otro contrato y los lotes viejos siguen verificables.
 - **Social y de adopción:** el modelo funciona si la naviera y la aduana aceptan firmar con una wallet. Ese es el riesgo de adopción más real, y el que hundió a TradeLens (Maersk e IBM), que cerró a comienzos de 2023 porque el resto de la industria no se sumó. Por eso la propuesta es un consorcio donde cada parte opera un nodo y gana algo concreto: la viña cobra antes, el distribuidor no paga por un lote dañado y la aduana recibe documentos que no puede adulterar nadie.

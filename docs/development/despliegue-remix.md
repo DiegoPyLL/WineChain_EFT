@@ -16,7 +16,7 @@ Cómo funciona el contrato: [architecture/contrato-winechain.md](../architecture
    - *Compiler*: `0.8.28`.
    - *Advanced Configurations* queda como viene: **Enable optimization** sin marcar y *EVM Version* en *default*, que en 0.8.28 es `cancun`.
 
-   Así el contrato pesa 22.393 bytes, bajo el límite de 24.576 que acepta cualquier red (EIP-170).
+   Así el contrato pesa 22.393 bytes, bajo el límite de 24.576 que acepta cualquier red (EIP-170). El despliegue registrado en Sepolia se compiló, en cambio, con el optimizador activado (200 runs) y pesa 12.820 bytes: para cargarlo con **At Address** o verificarlo, compila con esos ajustes.
 3. **Compilar:** presiona *Compile WineChain.sol*. Debe aparecer un ✓ verde en el ícono.
 
 Son los mismos ajustes de [hardhat.config.js](../../hardhat.config.js), así que el gas que muestra Remix es el de la tabla de costos. Las pruebas usan OpenZeppelin 5.6.1; Remix descarga la última versión 5.x, lo que puede mover el gas en unas decenas.
@@ -203,19 +203,23 @@ Es lo mismo que en Remix VM, pero en una red pública: cada transacción la firm
    - [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de): se «mina» en el navegador unos minutos y no pide cuenta.
 4. **Repartir:** desde la cuenta del consorcio, envía una parte a cada cuenta. El distribuidor necesita además el precio de cada lote.
 
-**¿Cuánto se necesita?** Con el gas cerca de 1 gwei, el despliegue cuesta ≈ 0,005 ETH y cada lote completo ≈ 0,0009 ETH entre todos. Con 0,03 ETH en total sobra. Los depósitos no se pierden: el precio vuelve a una de tus cuentas.
+**¿Cuánto se necesita?** Sepolia cobra bastante más gas que lo que mide Hardhat ([contrato-winechain.md](../architecture/contrato-winechain.md) § 5). El despliegue registrado gastó 20.373.416 de gas y `crearLote` 2.020.226. Con la propina que pone MetaMask por defecto (1,5 gwei), eso es 0,031 ETH y 0,003 ETH.
+
+- **Casi todo el precio es la propina.** La tarifa base de Sepolia ronda los 100 wei. Si al confirmar en MetaMask editas el gas y bajas la propina (*priority fee*) a 0,01 gwei, cada transacción cuesta unas 150 veces menos y entra igual, porque los bloques no van llenos.
+- **Con 0,05 ETH alcanza** para desplegar con la propina por defecto y registrar los roles y un lote. Los depósitos no se pierden: el precio vuelve a una de tus cuentas.
+- **Usa cuentas estándar, no la cuenta inteligente de MetaMask.** Con la cuenta inteligente (EIP-7702), cada llamada pasa primero por un contrato de MetaMask: gasta más gas (unos 307.000 por registro, contra 46.203 directo) y en Etherscan la transacción figura dirigida a ese contrato, no a WineChain (§ 5.6).
 
 ### 5.2 Desplegar
 
 1. Compila como en el paso 1.
 2. En *Environment*, elige **Injected Provider – MetaMask** y acepta la conexión. *Account* debe mostrar la cuenta del consorcio y la red debe ser Sepolia (`11155111`).
-3. Escribe los plazos `1800, 3600` (30 minutos para firmar y 1 hora para entregar). Si en la demo quieres mostrar un timeout, despliega aparte con `120, 120`.
+3. Escribe los plazos `1800, 3600` (30 minutos para firmar y 1 hora para entregar). Si en la demo quieres mostrar un timeout, despliega aparte con `120, 120`. El despliegue registrado usó `100, 100`: sirve para mostrar el contrato y que un lote sin las cuatro firmas no sale, pero no alcanza para recorrer un acuerdo completo, que necesita unas diez transacciones dentro de los plazos.
 4. Deja *Value* en `0`, presiona **Deploy** y confirma en MetaMask.
 5. Copia la **dirección del contrato** desde *Deployed Contracts*. En la terminal está el enlace a la transacción en Sepolia Etherscan.
 
 ### 5.3 Verificar el código
 
-En el *Plugin Manager* de Remix, activa **Contract Verification**. Elige Sepolia, pega la dirección y los argumentos del constructor (los plazos que usaste) y verifica en Etherscan. Etherscan pide una [API key gratuita](https://etherscan.io/myapikey). Los ajustes del compilador deben ser los mismos del despliegue: 0.8.28 y sin optimizador.
+En el *Plugin Manager* de Remix, activa **Contract Verification**. Elige Sepolia, pega la dirección y los argumentos del constructor (los plazos que usaste) y verifica en Etherscan. Etherscan pide una [API key gratuita](https://etherscan.io/myapikey). Los ajustes del compilador deben ser los mismos del despliegue. El registrado (tabla al final) se compiló con 0.8.28, EVM `cancun` y el **optimizador activado con 200 runs**, y sus argumentos del constructor son `100, 100`. Se comprobó compilando el repositorio con esos ajustes: el código desplegado es idéntico, salvo los valores inmutables y los metadatos.
 
 Con el código verificado, cualquiera puede leer en Etherscan el contrato que guarda los depósitos y llamar sus consultas desde la pestaña *Read Contract*.
 
@@ -225,7 +229,7 @@ Desde la cuenta del consorcio, llama `registrarParticipante` con la dirección d
 
 ### 5.5 Demo: los tres casos
 
-Usa los datos del paso 3 cambiando las direcciones por las de MetaMask. La raíz y las pruebas de Merkle sirven igual, porque dependen solo de los seriales.
+Necesita un despliegue con plazos largos (paso 5.2): con los `100, 100` del despliegue registrado no alcanza, y para eso está Remix VM (paso 3). Usa los datos del paso 3 cambiando las direcciones por las de MetaMask. La raíz y las pruebas de Merkle sirven igual, porque dependen solo de los seriales.
 
 1. **Un lote que llega bien:** `GR2023A`, las cuatro firmas (el distribuidor con *Value* `1 finney`), dos lecturas en rango y los tres traspasos, cada uno con `entregarCustodia` y `recibirCustodia`. La viña recibe el pago.
 2. **Un lote con falla térmica:** `GR2023B`, las cuatro firmas, un traspaso y una lectura de `170`. El distribuidor recupera el depósito y el custodio queda como responsable.
@@ -243,10 +247,12 @@ En `https://sepolia.etherscan.io/address/<DIRECCION>`:
 - **Token Transfers (ERC-721):** el NFT `WCL` pasando de la viña al transportista, a la aduana y al distribuidor.
 - **Contract:** el código verificado (✓).
 
+Las transacciones enviadas con la cuenta inteligente de MetaMask no aparecen en *Transactions*: figuran dirigidas al contrato de MetaMask, que llamó a WineChain por dentro. Sus efectos sí se ven en *Events* y *Token Transfers*. Así ocurrió con los registros y el lote del despliegue registrado.
+
 ### 5.7 Registrar el despliegue
 
 1. Completa la tabla de abajo.
-2. Pon la dirección del contrato en `src/dapp/config.js`, en `CONFIG_DEFECTO.contrato`, y publica el sitio. Desde ahí `/dapp` lee ese contrato y deja de mostrar el aviso de contrato sin desplegar.
+2. Pon la dirección del contrato en `src/dapp/config.js`, en `CONFIG_DEFECTO.contrato`, y la misma dirección en las pruebas que la comprueban (`tests/dapp/config.test.js`, `tests/dapp/dapp.test.js` y `tests/main.test.js`). Después publica el sitio. Desde ahí `/dapp` lee ese contrato y deja de mostrar el aviso de contrato sin desplegar.
 3. Antes de publicar, se puede probar sin tocar el código: abre `/dapp?contrato=<DIRECCION>`.
 4. En `/dapp`, consulta el lote 1: la ficha debe mostrar los mismos datos que `lote(1)` en Remix, y el historial, los mismos eventos que Etherscan.
 
@@ -256,17 +262,24 @@ La DApp arma los seriales, la raíz de Merkle y el hash del certificado igual qu
 
 ## 6. Capturas para el informe
 
+El despliegue registrado en Sepolia muestra el contrato, los roles y la creación de un lote. Con plazos de 100 segundos no alcanza para el acuerdo completo, así que esas capturas salen de Remix VM (pasos 3 y 4), con el mismo contrato.
+
+**En Sepolia (despliegue registrado):**
+
 - [ ] Remix con el contrato compilado (✓) y el despliegue en Sepolia con la dirección.
 - [ ] La transacción de despliegue en Sepolia Etherscan.
-- [ ] La pestaña *Contract* de Etherscan con el código verificado (✓).
-- [ ] Una firma en MetaMask (la ventana de confirmación) y su transacción `firmar` en Etherscan.
-- [ ] La firma del distribuidor con el depósito (*Value*).
-- [ ] La pestaña *Events* con `Firmado`, `AcuerdoIniciado`, `CustodiaOfrecida`, `CustodiaRecibida` y `Lectura` (trazabilidad).
-- [ ] La pestaña *Token Transfers* con el NFT avanzando por la cadena (custodia).
-- [ ] La pestaña *Internal Txns* con el pago a la viña (pago automático).
-- [ ] La falla térmica: el evento `FallaTermica` y el reembolso al distribuidor.
+- [ ] La pestaña *Contract* de Etherscan con el código verificado (✓), después del paso 5.3.
+- [ ] La pestaña *Events* con `ParticipanteRegistrado` y `LoteCreado`.
+- [ ] La pestaña *Token Transfers (ERC-721)* con el NFT `WCL #1` acuñado a la viña.
+
+**En Remix VM (el acuerdo completo):**
+
+- [ ] Las cuatro firmas, con la del distribuidor llevando el depósito (*Value*), y `AcuerdoIniciado` en los *logs*.
+- [ ] Los traspasos de custodia con `CustodiaOfrecida`, `CustodiaRecibida` y `Transfer` del NFT.
+- [ ] `LoteEntregado` y el pago a la viña (el saldo de su cuenta sube en el precio).
+- [ ] La falla térmica: `FallaTermica` con el responsable y el reembolso al distribuidor.
 - [ ] La venta doble rechazada con `BotellaYaVendida` (doble gasto).
-- [ ] Las pruebas del paso 4 en Remix VM, con el error en la terminal.
+- [ ] Las pruebas del paso 4, con el error en la terminal.
 
 ---
 
@@ -288,7 +301,9 @@ La DApp arma los seriales, la raíz de Merkle y el hash del certificado igual qu
 | Remix avisa que la estimación de gas falló | La transacción va a revertir: lee el error y presiona *Cancel*, salvo que quieras dejarla en Etherscan |
 | Remix VM: desaparecieron el contrato y los saldos | Se recargó la página o se presionó *Reset*: Remix VM parte de cero y hay que desplegar de nuevo |
 | Sepolia: Remix no muestra la cuenta de MetaMask | Elige *Injected Provider – MetaMask*, acepta la conexión y revisa que MetaMask esté en Sepolia |
-| Sepolia: falta ETH para el gas | Pide más en un faucet (paso 5.1) |
+| Sepolia: falta ETH para el gas | Pide más en un faucet o baja la propina de MetaMask a 0,01 gwei (paso 5.1) |
+| Sepolia: las transacciones no aparecen en *Transactions* del contrato | MetaMask usa la cuenta inteligente: cada llamada va a su contrato y llega a WineChain por dentro. Míralas en *Events*, o vuelve a una cuenta estándar en los ajustes de la cuenta (paso 5.6) |
+| Remix: `At Address` carga el contrato pero las llamadas fallan o Etherscan no lo verifica | Compila con los mismos ajustes del despliegue: el registrado usa el optimizador con 200 runs |
 
 ---
 
@@ -297,8 +312,26 @@ La DApp arma los seriales, la raíz de Merkle y el hash del certificado igual qu
 | Dato | Valor |
 |------|-------|
 | Red | Sepolia (`11155111`) |
-| Dirección del contrato | *(completar)* |
-| Bloque de despliegue (`bloqueDespliegue`) | *(completar)* |
-| Transacción de despliegue | *(completar)* |
-| Plazos del constructor | *(completar)* |
-| Fecha | *(completar)* |
+| Dirección del contrato | [`0x3f98B931C6833fA4861D6093C45003CB05acAAbF`](https://sepolia.etherscan.io/address/0x3f98B931C6833fA4861D6093C45003CB05acAAbF) |
+| Bloque de despliegue (`bloqueDespliegue`) | 12.304.822 |
+| Transacción de despliegue | [`0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08`](https://sepolia.etherscan.io/tx/0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08) |
+| Plazos del constructor | `100, 100`: 100 segundos para firmar y 100 para entregar |
+| Compilador | Solidity 0.8.28, EVM `cancun`, optimizador activado con 200 runs: 12.820 bytes |
+| Consorcio | `0x6cAE120E7711897868cC76A12F375BbC2Fb324cc`, que desplegó desde Remix con MetaMask |
+| Gas del despliegue | 20.373.416, a 1,5 gwei: 0,0306 ETH |
+| Fecha | 09-12-2026, 21:51 UTC |
+| Código verificado en Etherscan | Pendiente (paso 5.3) |
+
+### Transacciones después del despliegue
+
+Las cinco se enviaron con la cuenta inteligente de MetaMask, así que en Etherscan figuran dirigidas a su contrato (`0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`) y no aparecen en *Transactions* de WineChain (paso 5.6). Sus eventos sí.
+
+| Bloque | Acción | Transacción | Gas |
+|-------:|--------|-------------|----:|
+| 12.304.906 | `registrarParticipante`: el consorcio como viña (`1`) | `0xf7a2a40a25f68675f28b01026a159082d4e5e5cd0f94b39b6e5d85199df4374f` | 350.261 |
+| 12.304.908 | `registrarParticipante`: `0x89C9…1502` como distribuidor (`4`) | `0x10024f54f62a42f72fe03c67615e650d5c9f51036b9972083462a575949e1647` | 307.243 |
+| 12.304.910 | `registrarParticipante`: `0xbdd2…4359` como transportista (`2`) | `0xc3e949d8cf6f9fb0d95b5c55eb16cba03e038b003e7d21ac2027c68bfeef82ad` | 307.231 |
+| 12.304.913 | `registrarParticipante`: `0xC1F8…9597` como aduana (`3`) | `0x67d7a18bbc9cd524817860f0dd1dfa84f9add811322f72880bd242d9b99c39f9` | 307.255 |
+| 12.304.940 | `crearLote`: lote #1 `ESTO-ES-UN-LOTE`, 12 botellas, y el NFT `WCL #1` acuñado a la viña | `0x7ccf392d39480e7e3ab02f1a0d03bbbe8d099f064635d56067bae329a44092ce` | 2.020.226 |
+
+El lote #1 quedó en `PendienteFirmas`: el transportista, la aduana y el distribuidor no firmaron dentro de los 100 segundos, así que el acuerdo no empezó. Su plazo venció el 09-12-2026 a las 22:18 UTC; `reclamarTimeout(1)` lo pasaría a `Cancelado`.

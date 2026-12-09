@@ -38,7 +38,7 @@ describe('main', () => {
     document.body.innerHTML = renderToStaticMarkup(createElement(Dapp))
     const { montarDappSiExiste } = await import('../src/main.js')
 
-    expect(await montarDappSiExiste()).toEqual({ red: 'sepolia', contrato: `0x${'0'.repeat(40)}` })
+    expect(await montarDappSiExiste()).toEqual({ red: 'sepolia', contrato: '0x3f98B931C6833fA4861D6093C45003CB05acAAbF' })
     expect(document.querySelector('[data-estado-wallet]').dataset.estadoWallet).toBe('espectador')
   })
 })

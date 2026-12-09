@@ -44,7 +44,7 @@ Los dos compilan con los ajustes por defecto de Remix: Solidity 0.8.28, EVM `can
 | Toolbox completo de Hardhat (`hardhat-toolbox-mocha-ethers`) | Trae Ignition, verify, keystore y typechain, que no usamos: más dependencias sin beneficio. Se instalaron solo los cuatro plugins necesarios |
 | Foundry | Pruebas en Solidity y muy rápido, pero suma una cadena de herramientas fuera de Node, más difícil de instalar en Windows, y el resto del proyecto ya prueba en JavaScript |
 | Truffle y Ganache | Descontinuados desde 2023 |
-| Optimizador con 200 runs | Baja el despliegue de 4,96 a 3,51 millones de gas y cada función a lo más un 2 %, pero obliga a marcar un ajuste en Remix y en la verificación de Etherscan. Si se olvida, el contrato no cabe o el código no se verifica. Sin él, los ajustes son los que trae Remix |
+| Optimizador con 200 runs | Baja el despliegue de 4,96 a 2,90 millones de gas y cada función a lo más un 2 %, pero obliga a marcar un ajuste en Remix y en la verificación de Etherscan. Si se olvida, el contrato no cabe o el código no se verifica. Sin él, los ajustes son los que trae Remix |
 
 ## Consecuencias
 
@@ -63,3 +63,9 @@ Los dos compilan con los ajustes por defecto de Remix: Solidity 0.8.28, EVM `can
 - Remix descarga la última versión 5.x de OpenZeppelin y las pruebas usan la 5.6.1, así que el gas puede variar unas decenas.
 
 **Coste de revertir:** bajo. Las pruebas usan ethers y Chai, que también funcionan con otras herramientas, y el contrato no depende de Hardhat.
+
+## Nota del 09-12-2026: el despliegue en Sepolia
+
+El contrato registrado en Sepolia ([despliegue-remix.md](../../development/despliegue-remix.md#despliegue-registrado)) se compiló en Remix con el optimizador activado (200 runs), no con los ajustes por defecto: pesa 12.820 bytes y no 22.393. Es el riesgo que anticipaba la tabla de alternativas, al revés. Se comprobó compilando el repositorio con esos ajustes (`hardhat build --build-profile production`): el código es idéntico, salvo los valores inmutables y los metadatos.
+
+La decisión sigue en pie para las pruebas y el reporte de gas. La consecuencia es práctica: para verificar ese despliegue en Etherscan o cargarlo con **At Address**, hay que compilar con el optimizador y 200 runs.

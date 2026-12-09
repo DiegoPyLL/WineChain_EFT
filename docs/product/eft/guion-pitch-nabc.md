@@ -84,6 +84,7 @@ Lo que pide la pauta en 2.1 y 2.3: los resultados y las ventajas de blockchain.
 - Bloque 12.304.822, desplegado por la wallet del consorcio desde Remix y firmado con MetaMask.
 - 12.820 bytes de código, compilado con Solidity 0.8.28 y el optimizador.
 - La transacción de despliegue: `0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08`.
+- El lote #1, `ESTO-ES-UN-LOTE`, con 12 botellas: el contrato acuñó el NFT `WCL #1` a la viña (transacción `0x7ccf392d39480e7e3ab02f1a0d03bbbe8d099f064635d56067bae329a44092ce`, bloque 12.304.940). Con plazos de 100 segundos y sin las otras tres firmas, el acuerdo no llegó a empezar.
 
 **Diapositiva 8 — Ventajas (0:25).** Una por cada falla del caso:
 
@@ -114,7 +115,9 @@ Lo que pide la pauta en 2.1 y 2.3: los resultados y las ventajas de blockchain.
 
 ## Antes de la defensa
 
-- [x] Contrato desplegado en Sepolia: `0x3f98B931C6833fA4861D6093C45003CB05acAAbF`.
+- [x] Contrato desplegado en Sepolia: `0x3f98B931C6833fA4861D6093C45003CB05acAAbF`, con el lote #1 ([despliegue registrado](../../development/despliegue-remix.md#despliegue-registrado)).
 - [x] Deck NABC en [`pitch-nabc.html`](pitch-nabc.html): 10 diapositivas, con sus notas.
+- [ ] Código del contrato verificado en Etherscan, para que el botón de la diapositiva 7 muestre el código y los eventos con su nombre ([despliegue-remix.md](../../development/despliegue-remix.md) § 5.3).
+- [ ] Sitio publicado, porque el cierre muestra `winechain-eft.pages.dev`: `pnpm build` y subir `dist/` a Cloudflare Pages.
 - [ ] Ensayo con cronómetro: los tres, de corrido, ≤ 4:40.
 - [ ] Cada uno estudia los tres bancos de preguntas, [EA1](banco-preguntas-ea1.md), [EA2](banco-preguntas-ea2.md) y [EA3](banco-preguntas-ea3.md), y el análisis de [riesgos y oportunidades](../riesgos-y-oportunidades.md).

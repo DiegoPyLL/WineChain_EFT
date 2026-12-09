@@ -3,12 +3,12 @@ import { DIRECCION_REGEX, normalizarTexto } from '../lib/campos.js'
 const DIRECCION_CERO = `0x${'0'.repeat(40)}`
 
 /**
- * Dónde está el contrato de la entrega. Al desplegarlo en Sepolia, su dirección
- * va aquí (docs/development/despliegue-remix.md, paso 5.7).
+ * Dónde está el contrato de la entrega: el desplegado en Sepolia el 09-12-2026
+ * (docs/development/despliegue-remix.md, «Despliegue registrado»).
  */
 export const CONFIG_DEFECTO = Object.freeze({
   red: 'sepolia',
-  contrato: DIRECCION_CERO,
+  contrato: '0x3f98B931C6833fA4861D6093C45003CB05acAAbF',
 })
 
 /**
