@@ -24,6 +24,7 @@ Todo lo que pide la Evaluación Final Transversal de BCY0010 y lo que el equipo 
 | --- | --- |
 | [`esqueleto-informe.md`](esqueleto-informe.md) | Los apartados 1.1 a 1.7 con sus datos, tablas, evidencias y bibliografía. Ordena; no reemplaza la redacción |
 | [`guion-pitch-nabc.md`](guion-pitch-nabc.md) | Need, Approach, Benefits y Competition en 5 minutos, con el reparto y los momentos de la demo |
+| [`pitch-nabc.html`](pitch-nabc.html) | El deck del pitch: 10 diapositivas con las notas de cada presentador, incluido el contrato desplegado en Sepolia. Se abre en el navegador, sin conexión |
 
 ## Preguntas de la defensa
 

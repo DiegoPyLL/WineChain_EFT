@@ -1,0 +1,601 @@
+<!doctype html>
+<!-- Actualizado: 09-12-2026. Deck del pitch NABC; el guion está en guion-pitch-nabc.md. -->
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WineChain · Pitch NABC</title>
+<style>
+/* Los colores y las fuentes se definen una sola vez, aquí. Fuentes del sistema
+   (docs/design/design-system.md § 3): el deck funciona sin conexión. */
+:root {
+  --fondo: #fbf8f6;
+  --superficie: #fffdfc;
+  --linea: #e4d9dc;
+  --texto: #1f1418;
+  --texto-2: #5b4a50;
+  --vino: #7a1f3d;
+  --vino-linea: #a14d68;
+  --frio: #0b5f7c;
+  --rosa: #f3dfe5;
+  --hielo: #dcecf2;
+  --noche: #1a1215;
+  --noche-sup: #2a2024;
+  --noche-linea: #45363b;
+  --noche-codigo: #120c0e;
+  --noche-texto: #f5edef;
+  --noche-texto-2: #cdbcc2;
+  --vino-claro: #f0a7bb;
+  --frio-claro: #7fd0ec;
+  --telon: #0d0a0b;
+  --serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--telon); }
+p, h1, h2, h3, ul, ol, pre, table { margin: 0; }
+
+/* Escenario: un lienzo de 1920 × 1080 escalado a la ventana */
+.escenario { position: fixed; inset: 0; overflow: hidden; background: var(--telon); }
+.lienzo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--k, 0.5));
+}
+
+.lamina {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: 128px 128px 160px;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--sans);
+}
+.lamina.activa { display: flex; }
+.oscura { background: var(--noche); color: var(--noche-texto); }
+.vino { background: var(--vino); color: var(--fondo); }
+
+/* Encabezado */
+.ante { margin-bottom: 16px; font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--frio); }
+.oscura .ante { color: var(--frio-claro); }
+.vino .ante { color: var(--rosa); }
+.titulo { margin-bottom: 48px; font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1.1; color: var(--texto); }
+.oscura .titulo { color: var(--noche-texto); }
+
+/* Pie */
+.pie { position: absolute; left: 128px; right: 128px; bottom: 64px; display: flex; justify-content: space-between; font-size: 24px; color: var(--texto-2); }
+.oscura .pie { color: var(--noche-texto-2); }
+
+/* Bloques */
+.rejilla-2, .rejilla-3, .rejilla-4 { display: grid; gap: 24px; }
+.rejilla-2 { grid-template-columns: 1fr 1fr; }
+.rejilla-3 { grid-template-columns: repeat(3, 1fr); }
+.rejilla-4 { grid-template-columns: repeat(4, 1fr); }
+.tarjeta { padding: 32px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; }
+.oscura .tarjeta { background: var(--noche-sup); border-color: var(--noche-linea); }
+
+/* Texto: una escala de cinco tamaños (120, 64, 40, 32 y 24 px) */
+.cifra { margin-bottom: 12px; font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1.05; white-space: nowrap; color: var(--vino); }
+.t3 { margin-bottom: 12px; font-family: var(--serif); font-size: 40px; font-weight: 700; line-height: 1.15; color: var(--texto); }
+.cuerpo { font-size: 32px; line-height: 1.4; color: var(--texto-2); }
+.oscura .cuerpo { color: var(--noche-texto-2); }
+.nota { font-size: 24px; line-height: 1.4; color: var(--texto-2); }
+.oscura .nota { color: var(--noche-texto-2); }
+.etiqueta { margin-bottom: 8px; font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--vino); }
+.destacado { font-family: var(--serif); font-size: 40px; font-style: italic; line-height: 1.2; color: var(--vino); }
+.texto-frio { color: var(--frio); }
+.texto-vino { color: var(--vino); }
+.cifra-frio { color: var(--frio); }
+
+/* Portada */
+.portada { padding: 128px; justify-content: space-between; }
+.portada-arriba { display: flex; align-items: center; gap: 32px; }
+.portada-arriba .ante { margin: 0; }
+.portada-titulo { margin-bottom: 24px; font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }
+.portada-lema { font-family: var(--serif); font-size: 64px; font-style: italic; line-height: 1.15; color: var(--vino-claro); }
+.portada-abajo { display: flex; flex-direction: column; gap: 8px; padding-top: 32px; border-top: 1px solid var(--noche-linea); }
+
+/* Problema */
+.hechos { margin: 40px 0; }
+.hecho { padding: 4px 0 4px 24px; border-left: 4px solid var(--vino); font-size: 32px; line-height: 1.4; }
+
+/* Franja */
+.franja { margin-top: 32px; padding: 24px 32px; background: var(--rosa); border-radius: 12px; font-size: 32px; line-height: 1.4; color: var(--texto); }
+.franja-frio { background: var(--hielo); }
+
+/* Pasos */
+.pasos { display: flex; gap: 16px; align-items: stretch; }
+.paso { flex: 1; display: flex; flex-direction: column; }
+.paso-cabeza { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.paso-cabeza .t3 { margin: 0; }
+.paso-num { flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: var(--vino); color: var(--fondo); font-size: 32px; font-weight: 600; line-height: 56px; text-align: center; }
+.paso-texto { flex: 1; margin-bottom: 20px; font-size: 32px; line-height: 1.4; color: var(--texto-2); }
+.pastilla { align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: var(--rosa); color: var(--vino); font-size: 24px; font-weight: 600; }
+.pastilla-frio { background: var(--hielo); color: var(--frio); }
+.flecha { flex-shrink: 0; align-self: center; width: 40px; height: 24px; fill: var(--texto-2); }
+.casos { margin-top: 32px; }
+
+/* Arquitectura */
+.flujo { display: flex; gap: 12px; align-items: stretch; }
+.nodo { flex: 1; padding: 24px; }
+.nodo-t { margin-bottom: 8px; font-size: 32px; font-weight: 600; line-height: 1.3; }
+.nodo-contrato { background: var(--vino); border-color: var(--vino); }
+.nodo-contrato .nodo-t { color: var(--fondo); }
+.nodo-contrato .nota { color: var(--rosa); }
+.pila { margin-top: 32px; }
+.lista { padding-left: 40px; font-size: 32px; line-height: 1.4; color: var(--texto-2); }
+
+/* Código */
+.reglas { display: flex; flex-direction: column; gap: 16px; }
+.regla { display: flex; gap: 32px; align-items: center; }
+.regla-texto { flex-shrink: 0; width: 480px; }
+.fn { margin-bottom: 8px; font-family: var(--mono); font-size: 24px; font-weight: 600; color: var(--vino-claro); }
+.codigo { flex: 1; padding: 20px 24px; background: var(--noche-codigo); border: 1px solid var(--noche-linea); border-radius: 12px; font-family: var(--mono); font-size: 24px; line-height: 1.35; color: var(--noche-texto); }
+.cod-error { color: var(--vino-claro); }
+.cod-frio { color: var(--frio-claro); }
+.metricas { margin-top: 24px; }
+
+/* Despliegue */
+.direccion { margin: 8px 0 20px; font-family: var(--mono); font-size: 40px; color: var(--vino); }
+.enlace { display: inline-block; padding: 8px 20px; border-radius: 999px; background: var(--vino); color: var(--fondo); font-size: 24px; font-weight: 600; text-decoration: none; }
+.enlace:focus-visible { outline: 3px solid var(--frio); outline-offset: 3px; }
+.datos, .transaccion { margin-top: 32px; }
+.mono { font-family: var(--mono); }
+
+/* Ventajas */
+.antes { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--linea); font-size: 24px; line-height: 1.4; color: var(--texto-2); }
+.destacado-final { margin-top: 40px; }
+
+/* Tablas */
+.tabla { width: 100%; border-collapse: collapse; font-size: 32px; color: var(--texto); }
+.tabla th, .tabla td { padding: 14px 24px 14px 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.tabla th { font-weight: 600; }
+.tabla td + td { color: var(--texto-2); }
+.riesgos { margin-top: 32px; }
+
+/* Cierre */
+.cierre { padding: 128px; justify-content: space-between; }
+.cierre-frase { margin-bottom: 32px; font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1.05; color: var(--fondo); }
+.cierre-sub { font-family: var(--serif); font-size: 40px; font-style: italic; line-height: 1.2; color: var(--rosa); }
+.cierre-abajo { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 32px; border-top: 1px solid var(--vino-linea); }
+.cierre-pregunta { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--fondo); }
+.cierre-enlaces { font-size: 24px; color: var(--rosa); }
+
+/* Notas del presentador: N las muestra sobre la diapositiva */
+.notas { display: none; }
+.con-notas .activa .notas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  max-height: 50%;
+  overflow: auto;
+  padding: 32px 128px;
+  background: var(--noche-sup);
+  border-top: 4px solid var(--frio-claro);
+  color: var(--noche-texto);
+  font-family: var(--sans);
+  font-size: 28px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+/* Controles */
+/* Discretos para no tapar la diapositiva; nítidos al usarlos con teclado o puntero */
+.controles { opacity: 0.55; transition: opacity 150ms; }
+.controles:hover, .controles:focus-within { opacity: 1; }
+.controles { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--noche-sup); border: 1px solid var(--noche-linea); border-radius: 12px; font-family: var(--sans); color: var(--noche-texto); }
+.controles button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.controles button[aria-pressed='true'] { background: var(--noche-linea); }
+.controles button:focus-visible { outline: 3px solid var(--frio-claro); outline-offset: 2px; }
+.contador { min-width: 64px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Movimiento: entrada escalonada al mostrar cada diapositiva */
+.activa .entra { animation: subir 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes subir {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activa .entra { animation: none; }
+}
+</style>
+</head>
+<body>
+<main class="escenario" id="escenario">
+<div class="lienzo" id="lienzo">
+
+<section class="lamina oscura portada activa">
+<div class="portada-arriba entra" style="--i:0">
+<svg width="96" height="96" viewBox="0 0 32 32" role="img" aria-label="Símbolo de WineChain: una copa sobre un bloque"><rect width="32" height="32" rx="7" style="fill: var(--vino-claro)"/><path style="fill: var(--noche)" d="M10 7h12v4a6 6 0 0 1-12 0zM15 16.5h2V23h4v2H11v-2h4z"/></svg>
+<p class="ante">Fundamentos de Blockchain · BCY0010 · EFT</p>
+</div>
+<div>
+<h1 class="portada-titulo entra" style="--i:1">WineChain</h1>
+<p class="portada-lema entra" style="--i:2">Lo que sale de la viña es lo que llega a la mesa.</p>
+</div>
+<div class="portada-abajo entra" style="--i:3">
+<p class="cuerpo">Diego Peña y Lillo · Benjamín Mora · Harol Sarmiento</p>
+<p class="nota">Pitch NABC · 5 minutos</p>
+</div>
+<aside class="notas">BENJAMÍN · 0:10 (acumulado 0:10)
+«Somos Diego, Benjamín y Harol. Esto es WineChain: lo que sale de la viña es lo que llega a la mesa.»
+No te detengas: pasa directo al problema.</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">N · Need — el problema</p>
+<h2 class="titulo">Un lote rechazado y nadie puede probar qué pasó</h2>
+<div class="rejilla-4">
+<div class="tarjeta entra" style="--i:0"><p class="cifra">50.000</p><p class="nota">botellas rechazadas en Shanghái y Singapur</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="cifra">USD 2,5 M</p><p class="nota">en un solo lote, con los pagos congelados</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="cifra cifra-frio">&gt; 30 °C</p><p class="nota">cuando el contrato pedía de 12 a 16 °C</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="cifra">60 %</p><p class="nota">de la facturación, perdida</p></div>
+</div>
+<div class="rejilla-2 hechos">
+<p class="hecho entra" style="--i:4">4 reportes de temperatura, 4 versiones distintas.</p>
+<p class="hecho entra" style="--i:5">Botellas clonadas circulan con la marca.</p>
+</div>
+<p class="destacado entra" style="--i:6">Falta una sola versión de los hechos, que nadie pueda alterar.</p>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>2</span></div>
+<aside class="notas">BENJAMÍN · 0:40 (acumulado 0:50)
+Un lote de 50.000 botellas, USD 2,5 millones, rechazado en Shanghái y Singapur: el vino pasó los 30 °C cuando el contrato pedía de 12 a 16 °C.
+Hubo cuatro reportes de temperatura y cada uno contaba una historia distinta. Nadie pudo probar dónde se rompió la cadena de frío.
+Al mismo tiempo aparecieron botellas clonadas con la marca.
+Resultado: pagos congelados, contratos rescindidos y el 60 % de la facturación perdida.
+Remata con la frase de abajo: lo que falta es una sola versión de los hechos, que nadie pueda alterar.</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">N · Need — marco normativo</p>
+<h2 class="titulo">Pensado para la ley chilena desde el diseño</h2>
+<div class="rejilla-3">
+<div class="tarjeta entra" style="--i:0">
+<p class="etiqueta">Datos personales</p>
+<h3 class="t3">Ley 21.719</h3>
+<p class="cuerpo">Rige desde el 15 de octubre de 2027. La cadena no se puede borrar, así que no guarda ningún dato personal.</p>
+</div>
+<div class="tarjeta entra" style="--i:1">
+<p class="etiqueta">Infraestructura crítica</p>
+<h3 class="t3">Ley 21.663</h3>
+<p class="cuerpo">Si la aduana o el puerto son servicios esenciales, deben gestionar riesgos. Una red sin punto único de falla ayuda.</p>
+</div>
+<div class="tarjeta entra" style="--i:2">
+<p class="etiqueta">Adopción</p>
+<h3 class="t3">El desafío real</h3>
+<p class="cuerpo">Que la naviera y la aduana operen un nodo y firmen con una wallet. Por eso, una red del consorcio.</p>
+</div>
+</div>
+<p class="franja entra" style="--i:3"><b>En la cadena:</b> wallets seudónimas, hashes y datos del lote. <b>Fuera de ella:</b> nombres, RUT, correos y el certificado completo.</p>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>3</span></div>
+<aside class="notas">BENJAMÍN · 0:40 (acumulado 1:30)
+Ley 21.719 de datos personales: publicada en diciembre de 2024; por la Ley 21.855 rige desde el 15 de octubre de 2027. Da derechos de rectificación y supresión, y una blockchain no se puede borrar. Por eso el contrato guarda solo direcciones seudónimas, hashes y datos del lote (ADR 0007).
+Ley 21.663 de ciberseguridad, abril de 2024: si la aduana o la logística portuaria se califican como servicio esencial u operador de importancia vital, deben gestionar riesgos y reportar incidentes. Una red sin punto único de falla, donde cada acción va firmada, ayuda a cumplirla.
+Adopción: el desafío es que la naviera y la aduana acepten operar un nodo y firmar con una wallet. Por eso producción es una red permisionada del consorcio (Besu).
+Transición: «¿Cómo se construye esa única versión? Diego.»</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">A · Approach — cómo funciona</p>
+<h2 class="titulo">El viaje de un lote, en cuatro pasos</h2>
+<div class="pasos">
+<div class="tarjeta paso entra" style="--i:0">
+<div class="paso-cabeza"><p class="paso-num">1</p><h3 class="t3">Acuerdo</h3></div>
+<p class="paso-texto">Las cuatro partes firman. El distribuidor deja el pago en garantía.</p>
+<p class="pastilla">4 firmas</p>
+</div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta paso entra" style="--i:1">
+<div class="paso-cabeza"><p class="paso-num">2</p><h3 class="t3">En ruta</h3></div>
+<p class="paso-texto">El lote es un NFT que pasa de mano en mano. Un sensor mide la temperatura.</p>
+<p class="pastilla pastilla-frio">12–16 °C</p>
+</div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta paso entra" style="--i:2">
+<div class="paso-cabeza"><p class="paso-num">3</p><h3 class="t3">Entrega</h3></div>
+<p class="paso-texto">Cuando el distribuidor recibe, el contrato le paga a la viña.</p>
+<p class="pastilla">Pago automático</p>
+</div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta paso entra" style="--i:3">
+<div class="paso-cabeza"><p class="paso-num">4</p><h3 class="t3">Venta</h3></div>
+<p class="paso-texto">Cada botella se verifica y se vende una sola vez.</p>
+<p class="pastilla">1 venta por botella</p>
+</div>
+</div>
+<div class="rejilla-2 casos">
+<p class="tarjeta cuerpo entra" style="--i:4"><b class="texto-frio">¿Sale de 12–16 °C?</b> Queda escrito quién tenía el lote y el distribuidor recupera su dinero.</p>
+<p class="tarjeta cuerpo entra" style="--i:5"><b class="texto-vino">¿Alguien se demora?</b> Vence el plazo y el dinero va contra el responsable.</p>
+</div>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>4</span></div>
+<aside class="notas">DIEGO · 0:30 (acumulado 2:00)
+1. Acuerdo: la viña crea el lote con sus términos y recibe un NFT, el lote en digital. Transportista, aduana y distribuidor firman con su wallet; el distribuidor deposita el precio, que queda guardado en el contrato. Con la cuarta firma, el lote sale.
+2. En ruta: cada traspaso lleva dos firmas, la de quien entrega y la de quien recibe, y el NFT pasa a quien tiene el lote. El sensor del contenedor, el oráculo, registra la temperatura.
+3. Entrega: cuando el distribuidor recibe, el contrato le paga a la viña, sin intermediario.
+4. Venta: cada serial está en un árbol de Merkle; la botella se verifica y se vende una sola vez, así que una copia se delata.
+Abajo, las dos reglas de falla: fuera de rango, el responsable es quien tenía el lote; si alguien se demora, al vencer el plazo el dinero va contra quien falló.</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">A · Approach — arquitectura, pila y ruta crítica</p>
+<h2 class="titulo">Sin servidor: el contrato hace de backend</h2>
+<div class="flujo">
+<div class="tarjeta nodo entra" style="--i:0"><p class="nodo-t">Persona</p><p class="nota">o un agente de IA, por WebMCP</p></div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta nodo entra" style="--i:1"><p class="nodo-t">DApp</p><p class="nota">sitio estático en /dapp</p></div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta nodo entra" style="--i:2"><p class="nodo-t">MetaMask</p><p class="nota">firma con la llave privada</p></div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta nodo nodo-contrato entra" style="--i:3"><p class="nodo-t">Contrato</p><p class="nota">reglas, dinero y NFT en Sepolia</p></div>
+<svg class="flecha" viewBox="0 0 40 24" aria-hidden="true"><path d="M0 8h22V0l18 12-18 12v-8H0z"/></svg>
+<div class="tarjeta nodo entra" style="--i:4"><p class="nodo-t">Etherscan</p><p class="nota">auditoría pública</p></div>
+</div>
+<p class="franja franja-frio entra" style="--i:5"><b class="texto-frio">Oráculo:</b> el sensor del contenedor firma la temperatura con su propia wallet.</p>
+<div class="rejilla-2 pila">
+<div class="entra" style="--i:6">
+<p class="etiqueta">Pila</p>
+<ul class="lista">
+<li>Solidity 0.8.28 y OpenZeppelin 5</li>
+<li>Hardhat para las pruebas</li>
+<li>Remix y MetaMask para desplegar</li>
+<li>React y Vite para la DApp</li>
+<li>Sepolia hoy, Besu en producción</li>
+</ul>
+</div>
+<div class="entra" style="--i:7">
+<p class="etiqueta">Ruta crítica</p>
+<ol class="lista">
+<li>Contrato</li>
+<li>Pruebas al 100 %</li>
+<li>DApp en /dapp</li>
+<li>Despliegue en Sepolia</li>
+</ol>
+</div>
+</div>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>5</span></div>
+<aside class="notas">DIEGO · 0:30 (acumulado 2:30)
+No hay servidor propio. La persona, o un agente de IA mediante WebMCP, usa la DApp: un sitio estático que lee el contrato por un RPC público y le pide a MetaMask que firme cada acción con la llave privada del rol. El contrato en Sepolia es el backend: guarda las reglas, el dinero en garantía y el NFT del lote. Etherscan deja todo auditable para cualquiera.
+El oráculo es el sensor del contenedor: un contrato no puede leer el mundo real, así que el sensor escribe la temperatura con su propia wallet.
+Pila: Solidity 0.8.28 con OpenZeppelin 5, Hardhat para las pruebas, Remix y MetaMask para desplegar, React y Vite para la DApp.
+Red: Sepolia para la demo y Besu permisionado con QBFT en producción; el mismo contrato corre en las dos (ADR 0002).
+Ruta crítica: contrato → pruebas al 100 % → DApp → despliegue en Sepolia.</aside>
+</section>
+
+<section class="lamina oscura">
+<p class="ante">A · Approach — el código que importa</p>
+<h2 class="titulo">Tres reglas que nadie puede saltarse</h2>
+<div class="reglas">
+<div class="regla entra" style="--i:0">
+<div class="regla-texto"><p class="fn">firmar()</p><p class="cuerpo">Sin las cuatro firmas y el pago exacto, el lote no sale.</p></div>
+<pre class="codigo"><code>require(msg.value == esperado, <span class="cod-error">MontoIncorrecto</span>(esperado));
+l.firmas |= bit;
+if (l.firmas == TODAS_LAS_FIRMAS) l.estado = Estado.EnRuta;</code></pre>
+</div>
+<div class="regla entra" style="--i:1">
+<div class="regla-texto"><p class="fn">registrarTemperatura()</p><p class="cuerpo">Fuera de rango, queda el responsable y el distribuidor recupera su pago.</p></div>
+<pre class="codigo"><code>if (_decimas &lt; <span class="cod-frio">TEMP_MIN</span> || _decimas &gt; <span class="cod-frio">TEMP_MAX</span>) {
+    l.estado = Estado.Comprometido;
+    l.responsableFalla = custodio;
+    _pagar(l.cadena[DISTRIBUIDOR], l.precio);
+}</code></pre>
+</div>
+<div class="regla entra" style="--i:2">
+<div class="regla-texto"><p class="fn">marcarVendida()</p><p class="cuerpo">Un serial ajeno o ya vendido se rechaza: así se delata una copia.</p></div>
+<pre class="codigo"><code>require(MerkleProof.verifyCalldata(_prueba, l.raizBotellas, hoja),
+        <span class="cod-error">BotellaAjena</span>());
+require(!_vendidas[_id][hoja], <span class="cod-error">BotellaYaVendida</span>());
+_vendidas[_id][hoja] = true;</code></pre>
+</div>
+</div>
+<p class="nota metricas">Fragmentos simplificados de contracts/WineChain.sol · 169 pruebas con 100 % de cobertura · 12.820 bytes en Sepolia, bajo el límite de 24.576</p>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>6</span></div>
+<aside class="notas">DIEGO · 0:30 (acumulado 3:00)
+firmar: cada participante firma una vez con su wallet; el distribuidor debe enviar exactamente el precio, que queda en garantía. Con la cuarta firma el lote pasa a En ruta.
+registrarTemperatura: solo una wallet con rol de oráculo puede llamarla. Fuera de 12 a 16 °C (120 a 160 décimas), el lote queda Comprometido, el custodio de ese momento queda como responsable y el depósito vuelve al distribuidor.
+marcarVendida: la prueba de Merkle demuestra que el serial es del lote; la segunda venta del mismo serial revierte con BotellaYaVendida.
+Si preguntan por la custodia: cada traspaso lleva dos firmas, entregarCustodia y recibirCustodia, así el contrato sabe quién está demorando el lote.
+Cifras: 169 pruebas del contrato con el 100 % de cobertura, más 12 que recorren el acuerdo con la DApp. El contrato desplegado pesa 12.820 bytes, bajo el límite de 24.576 que acepta la red.
+Transición: «Y ya está desplegado en la red. Harol.»</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">B · Benefits — resultado</p>
+<h2 class="titulo">El contrato ya está en Sepolia</h2>
+<div class="tarjeta entra" style="--i:0">
+<p class="etiqueta">Dirección del contrato</p>
+<p class="direccion">0x3f98B931C6833fA4861D6093C45003CB05acAAbF</p>
+<a class="enlace" href="https://sepolia.etherscan.io/address/0x3f98B931C6833fA4861D6093C45003CB05acAAbF" target="_blank" rel="noopener">Ver en Etherscan</a>
+</div>
+<div class="rejilla-4 datos">
+<div class="tarjeta entra" style="--i:1"><p class="etiqueta">Red</p><p class="t3">Sepolia</p><p class="nota">la red de pruebas pública de Ethereum</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="etiqueta">Bloque</p><p class="t3">12.304.822</p><p class="nota">desplegado por la wallet del consorcio</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="etiqueta">Código</p><p class="t3">12.820 bytes</p><p class="nota">bajo el límite de 24.576 de la red</p></div>
+<div class="tarjeta entra" style="--i:4"><p class="etiqueta">Solidity</p><p class="t3">0.8.28</p><p class="nota">compilado en Remix, con optimizador</p></div>
+</div>
+<p class="nota transaccion entra" style="--i:5">Transacción de despliegue: <span class="mono">0xc652da34dc2b836aadd11dc0f5c7dbf5de62dde74f73db76453e9997bd208d08</span></p>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>7</span></div>
+<aside class="notas">HAROL · 0:35 (acumulado 3:35)
+El contrato ya está desplegado en Sepolia, la red de pruebas pública de Ethereum. Esta es su dirección: cualquiera puede abrirla en Etherscan, sin pedirnos permiso. El botón abre la página si quieren verla.
+Lo desplegó la wallet del consorcio desde Remix, firmando con MetaMask, en el bloque 12.304.822. El código pesa 12.820 bytes, bajo el límite de 24.576 que acepta la red.
+Si preguntan por la firma: MetaMask firma la transacción con la llave privada (ECDSA sobre secp256k1), la red verifica la firma y el contrato reconoce a quien llama por su dirección, derivada de la llave pública.
+Si preguntan por qué una red de pruebas: Sepolia funciona igual que Ethereum, pero su ETH no tiene valor. En producción, el mismo contrato iría a una red Besu del consorcio.</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">B · Benefits — ventajas de blockchain</p>
+<h2 class="titulo">Cada falla del caso tiene su respuesta</h2>
+<div class="rejilla-3">
+<div class="tarjeta entra" style="--i:0">
+<p class="etiqueta">Trazabilidad</p>
+<h3 class="t3">Se sabe quién tenía el lote</h3>
+<p class="cuerpo">Cada lectura y cada traspaso quedan firmados y con fecha.</p>
+<p class="antes">Antes: cuatro reportes, cuatro versiones.</p>
+</div>
+<div class="tarjeta entra" style="--i:1">
+<p class="etiqueta">Autenticidad</p>
+<h3 class="t3">Cada botella se vende una vez</h3>
+<p class="cuerpo">Una copia se delata en la segunda venta, y el certificado se verifica con su hash.</p>
+<p class="antes">Antes: botellas clonadas con la marca.</p>
+</div>
+<div class="tarjeta entra" style="--i:2">
+<p class="etiqueta">Confianza</p>
+<h3 class="t3">El pago se libera solo</h3>
+<p class="cuerpo">Según reglas que las cuatro partes firmaron, sin intermediario.</p>
+<p class="antes">Antes: USD 2,5 M congelados en la disputa.</p>
+</div>
+</div>
+<p class="destacado destacado-final entra" style="--i:3">Una sola versión de los hechos, para las cuatro partes.</p>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>8</span></div>
+<aside class="notas">HAROL · 0:25 (acumulado 4:00)
+Trazabilidad: quién tenía el lote cuando se rompió la cadena de frío, firmado y con fecha. Ya no hay cuatro versiones.
+Autenticidad: cada botella se vende una sola vez, y el certificado de origen se verifica comparando su hash SHA-256 con el que guarda el contrato.
+Confianza: el pago se libera solo, según las reglas que firmaron las cuatro partes, sin intermediario que lo retenga.</aside>
+</section>
+
+<section class="lamina">
+<p class="ante">C · Competition — alternativas y riesgos</p>
+<h2 class="titulo">Por qué blockchain y no otra solución</h2>
+<table class="tabla">
+<thead><tr><th style="width:42%">Alternativa</th><th>Lo que no resuelve</th></tr></thead>
+<tbody>
+<tr><td>Planillas y certificados en papel</td><td>Se modifican sin rastro; cada parte tiene su versión</td></tr>
+<tr><td>Una base de datos de la viña o la naviera</td><td>Una de las partes es juez y parte en la disputa</td></tr>
+<tr><td>Hologramas y sellos</td><td>Se copian, y no dicen nada de la temperatura</td></tr>
+</tbody>
+</table>
+<div class="rejilla-2 riesgos">
+<div class="tarjeta entra" style="--i:0">
+<p class="etiqueta">Riesgo principal</p>
+<p class="cuerpo">El oráculo: el contrato cree lo que registra el sensor. En producción, el sensor firma cada lectura y se comparan varias fuentes.</p>
+</div>
+<div class="tarjeta entra" style="--i:1">
+<p class="etiqueta">Sostenible</p>
+<p class="cuerpo">Ethereum usa prueba de participación, sin minería, y en Besu no hay comisión. Lo que sigue: seguros que pagan solos.</p>
+</div>
+</div>
+<div class="pie"><span>WineChain · Pitch NABC</span><span>9</span></div>
+<aside class="notas">HAROL (a confirmar en el equipo) · 0:30 (acumulado 4:30)
+Alternativas: el papel y las planillas se modifican sin rastro; una base de datos de una sola empresa la deja como juez y parte; los hologramas se copian y no dicen nada de la temperatura.
+Riesgo principal: el oráculo. El contrato cree lo que registra el sensor; en producción, el sensor firma cada lectura y se comparan varias fuentes.
+Sostenibilidad: Ethereum usa prueba de participación, que no gasta energía en minería, y en Besu no hay comisión por transacción.
+Oportunidad: seguros que pagan solos cuando la temperatura sale de rango.
+Si preguntan por el NFT: no se puede vender ni regalar fuera de la cadena de custodia; approve y transferFrom revierten.</aside>
+</section>
+
+<section class="lamina vino cierre">
+<div>
+<p class="ante entra" style="--i:0">WineChain</p>
+<h2 class="cierre-frase entra" style="--i:1">Lo que sale de la viña es lo que llega a la mesa.</h2>
+<p class="cierre-sub entra" style="--i:2">Y ahora cualquiera puede comprobarlo.</p>
+</div>
+<div class="cierre-abajo entra" style="--i:3">
+<p class="cierre-pregunta">¿Preguntas?</p>
+<p class="cierre-enlaces">winechain-eft.pages.dev · github.com/DiegoPyLL/WineChain_EFT</p>
+</div>
+<aside class="notas">HAROL · 0:10 (acumulado 4:40)
+«Lo que sale de la viña es lo que llega a la mesa, y ahora cualquiera puede comprobarlo. ¿Preguntas?»
+El ensayo, los tres de corrido, debe terminar en 4:40 como máximo para absorber el cambio de presentador y un clic que falle.</aside>
+</section>
+
+</div>
+</main>
+
+<nav class="controles" aria-label="Controles de la presentación">
+<button type="button" id="anterior" aria-label="Diapositiva anterior">‹</button>
+<span class="contador" id="contador" aria-hidden="true">1 / 10</span>
+<button type="button" id="siguiente" aria-label="Diapositiva siguiente">›</button>
+<button type="button" id="notas" aria-pressed="false" title="Notas (N)">Notas</button>
+<button type="button" id="completa" title="Pantalla completa (F)">Pantalla completa</button>
+</nav>
+<p class="solo-lector" id="estado" aria-live="polite"></p>
+
+<script>
+// Avanza con → · Espacio · AvPág · clic; retrocede con ← · RePág · clic en el tercio izquierdo.
+// Inicio y Fin van a la primera y a la última. N muestra las notas y F la pantalla completa.
+// El número de la diapositiva queda en la dirección (#4) para retomar donde se dejó.
+const escenario = document.getElementById('escenario')
+const lienzo = document.getElementById('lienzo')
+const laminas = Array.from(document.querySelectorAll('.lamina'))
+const contador = document.getElementById('contador')
+const estado = document.getElementById('estado')
+const botonNotas = document.getElementById('notas')
+const botonCompleta = document.getElementById('completa')
+const raiz = document.documentElement
+const TECLAS = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }
+let actual = 0
+
+function escalar() {
+  lienzo.style.setProperty('--k', String(Math.min(innerWidth / 1920, innerHeight / 1080)))
+}
+
+function mostrar(indice) {
+  actual = Math.min(Math.max(indice, 0), laminas.length - 1)
+  laminas.forEach((lamina, i) => lamina.classList.toggle('activa', i === actual))
+  const posicion = `${actual + 1} / ${laminas.length}`
+  contador.textContent = posicion
+  estado.textContent = `Diapositiva ${posicion}: ${laminas[actual].querySelector('h1, h2').textContent}`
+  history.replaceState(null, '', `#${actual + 1}`)
+}
+
+const indiceDeLaDireccion = () => (Number.parseInt(location.hash.slice(1), 10) || 1) - 1
+
+function alternarNotas() {
+  const visibles = document.body.classList.toggle('con-notas')
+  botonNotas.setAttribute('aria-pressed', String(visibles))
+}
+
+function alternarPantallaCompleta() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    ;(document.exitFullscreen || document.webkitExitFullscreen).call(document)
+  } else {
+    ;(raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz)
+  }
+}
+
+// iPhone no tiene pantalla completa para páginas: el botón se oculta.
+botonCompleta.hidden = !(raiz.requestFullscreen || raiz.webkitRequestFullscreen)
+
+addEventListener('keydown', (evento) => {
+  if (evento.metaKey || evento.ctrlKey || evento.altKey) return
+  if (evento.target.closest('button') && (evento.key === ' ' || evento.key === 'Enter')) return
+  if (evento.key in TECLAS) {
+    evento.preventDefault()
+    mostrar(actual + TECLAS[evento.key])
+  } else if (evento.key === 'Home') {
+    mostrar(0)
+  } else if (evento.key === 'End') {
+    mostrar(laminas.length - 1)
+  } else if (evento.key.toLowerCase() === 'n') {
+    alternarNotas()
+  } else if (evento.key.toLowerCase() === 'f' && !botonCompleta.hidden) {
+    alternarPantallaCompleta()
+  }
+})
+
+escenario.addEventListener('click', (evento) => {
+  if (evento.target.closest('a, .notas')) return
+  mostrar(actual + (evento.clientX < innerWidth / 3 ? -1 : 1))
+})
+
+document.getElementById('anterior').addEventListener('click', () => mostrar(actual - 1))
+document.getElementById('siguiente').addEventListener('click', () => mostrar(actual + 1))
+botonNotas.addEventListener('click', alternarNotas)
+botonCompleta.addEventListener('click', alternarPantallaCompleta)
+addEventListener('resize', escalar)
+addEventListener('hashchange', () => mostrar(indiceDeLaDireccion()))
+
+escalar()
+mostrar(indiceDeLaDireccion())
+</script>
+</body>
+</html>

@@ -56,7 +56,7 @@ La pauta pide que la app incluya participantes, términos y condiciones, funcion
 | Poner la dirección del contrato en `src/dapp/config.js` | El equipo | [despliegue-remix.md](../../development/despliegue-remix.md) § 5.7 |
 | Publicar el sitio en `winechain-eft.pages.dev` | El equipo, con su cuenta de Cloudflare Pages | `pnpm build` y subir `dist/` |
 | Redactar el informe (PDF o DOCX) | El equipo: la pauta exige al menos 80 % de autoría humana | [esqueleto-informe.md](esqueleto-informe.md) |
-| Armar el deck NABC y ensayar la demo | El equipo | [guion-pitch-nabc.md](guion-pitch-nabc.md) |
+| Ensayar el pitch y la demo con el deck | El equipo | [guion-pitch-nabc.md](guion-pitch-nabc.md) y [pitch-nabc.html](pitch-nabc.html) |
 
 ## Informe y defensa
 
@@ -66,9 +66,9 @@ La pauta pide que la app incluya participantes, términos y condiciones, funcion
 | 1.3 Ruta de decisiones y 1.4.A Análisis de tecnologías | Harol | ADR 0002 a 0009 |
 | 1.4.B Implementación | Diego | [contrato-winechain.md](../../architecture/contrato-winechain.md) §§ 1 y 2 · [arquitectura-dapp.md](../../architecture/arquitectura-dapp.md) · capturas de [despliegue-remix.md](../../development/despliegue-remix.md) § 6 |
 | 1.4.C Evaluación | Diego | [contrato-winechain.md](../../architecture/contrato-winechain.md) §§ 3, 4 y 5 · [riesgos-y-oportunidades.md](../riesgos-y-oportunidades.md) |
-| 2.1 Resultados | Todos | Demo en `/dapp` ([guion-pitch-nabc.md](guion-pitch-nabc.md), diapositiva 6) |
+| 2.1 Resultados | Todos | El contrato desplegado en Sepolia ([guion-pitch-nabc.md](guion-pitch-nabc.md), diapositiva 7) |
 | 2.2 Decisiones técnicas: ruta crítica, pila de trabajo y código | Diego (Approach) | Código para mostrar: `firmar` (firma y depósito), el traspaso de dos firmas y `marcarVendida` (Merkle y doble venta) |
-| 2.3 Ventajas de blockchain | Harol (Benefits) | Demo en `/dapp` |
+| 2.3 Ventajas de blockchain | Harol (Benefits) | Diapositiva 8 de [pitch-nabc.html](pitch-nabc.html) |
 | 2.4 Marco normativo: datos personales e infraestructura crítica | Benjamín (Need) | Portada `#seguridad`, ADR 0007 y [banco EA3](banco-preguntas-ea3.md) §§ 16 a 18 |
 
 El informe lo redacta el equipo: la pauta lo da por válido solo si es al menos 80 % humano. Este material sirve para ordenar y comprobar, no para copiar.
